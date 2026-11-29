@@ -533,9 +533,9 @@ function criarApi(db, opcoes = {}) {
   };
 
   /**
-   * Nome já usado por outra roupa (sem diferença de maiúsculas, acentos ou espaços), ou null. Duas roupas com o
-   * mesmo nome confundem a loja (foto de uma, ficha da outra), então cada roupa precisa de um nome só dela.
-   * `modeloIgnorar`: a própria roupa (os tamanhos e cores dela têm o mesmo nome, e pode).
+   * Nome já usado por outra roupa (sem diferença de maiúsculas, acentos ou espaços), ou null. Só para avisar no
+   * cadastro: pode cadastrar mesmo assim, e cada roupa fica no seu modelo (separada da outra).
+   * `modeloIgnorar`: a própria roupa (os tamanhos e cores dela têm o mesmo nome).
    */
   const normalNome = (t) => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
   const nomeEmUso = (nome, modeloIgnorar = null) => {
@@ -544,12 +544,6 @@ function criarApi(db, opcoes = {}) {
     const r = db.prepare('SELECT id, nome, modelo, ativo, tamanho, cor, preco_venda FROM produtos WHERE excluido_em IS NULL AND atalho = 0 ORDER BY ativo DESC, id').all()
       .find((x) => normalNome(x.nome) === alvo && (!modeloIgnorar || x.modelo !== modeloIgnorar));
     return r ? plano(r) : null;
-  };
-  const conferirNome = (nome, modeloIgnorar = null) => {
-    const r = nomeEmUso(nome, modeloIgnorar);
-    if (r) {
-      throw erro(409, `Já existe uma peça chamada "${r.nome}"${r.ativo ? '' : ' (inativa)'}. Dê outro nome para esta (ex.: "${r.nome} Azul" ou "${r.nome} Estampado"), ou use "Adicionar tamanhos ou cores" na peça que já existe.`);
-    }
   };
 
   const buscarProduto = (id) => {
@@ -944,7 +938,6 @@ function criarApi(db, opcoes = {}) {
     const p = lerProduto(corpo || {});
     const estoqueInicial = inteiro(corpo.estoque, 'estoque', { min: 0, padrao: 0 });
     const modelo = modeloExistente(corpo.modelo);
-    if (!p.atalho) conferirNome(p.nome, modelo);
     return transacao(db, () => inserirProduto(p, estoqueInicial, modelo));
   }, 'admin');
 
@@ -975,7 +968,6 @@ function criarApi(db, opcoes = {}) {
     // Mais tamanhos/cores de uma roupa que já existe: entram no modelo dela (sem repetir o que ela já tem).
     // Sem modelo, é uma roupa nova: ganha o seu, mesmo que outra roupa tenha o mesmo nome.
     let modelo = modeloExistente(corpo.modelo);
-    if (!base.atalho) conferirNome(base.nome, modelo);
     return transacao(db, () => lista.map((v) => {
       if (modelo) {
         const existe = db
@@ -1027,10 +1019,8 @@ function criarApi(db, opcoes = {}) {
   }, 'admin');
 
   rota('PUT', '/api/produtos/:id', ({ params, corpo }) => {
-    const atual = buscarProduto(params.id);
+    buscarProduto(params.id);
     const p = lerProduto(corpo || {}, true);
-    // Trocou o nome: o novo não pode ser o de outra roupa.
-    if ('nome' in p && normalNome(p.nome) !== normalNome(atual.nome) && !atual.atalho) conferirNome(p.nome, atual.modelo);
     if ('codigo' in p) {
       if (!p.codigo) throw erro(400, 'O código de barras não pode ficar vazio.');
       const dono = db.prepare('SELECT id FROM produtos WHERE codigo = ?').get(p.codigo);

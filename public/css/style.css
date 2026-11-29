@@ -3936,3 +3936,6 @@ body.modo-pdv .menu:not(:hover) .menu-rodape { flex-direction: column; }
 .cad-nome-bts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .cad-nome-bts .btn { margin: 0; }
 .cad-nome.invalido { border-color: #d9534f !important; box-shadow: 0 0 0 3px rgba(217,83,79,.15) !important; }
+.cad-nome-aviso { background: #fff7e6; border-color: #f3d48a; color: #7a5310; }
+.cad-nome-aviso span { color: #6b5320; }
+.cad-nome.invalido { border-color: #e0a63a !important; box-shadow: 0 0 0 3px rgba(224,166,58,.18) !important; }

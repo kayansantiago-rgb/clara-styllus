@@ -22,12 +22,13 @@ Roda em um computador da loja, sem internet, e é usado pelo navegador.
   campos, tabelas, menu e barras de rolagem), cores das formas de pagamento iguais em todo o sistema e sem
   emojis nos textos do sistema.
 
-- **Nome de peça não repete**: no cadastro, ao digitar um nome que já existe (sem diferença de maiúsculas,
-  acentos ou espaços), aparece o aviso "Já existe uma peça chamada…", com **Ver a peça** e **Adicionar tamanhos ou
-  cores nela**, e o sistema não deixa salvar outra roupa com o mesmo nome (nem renomear para o nome de outra).
-  Por dentro, cada roupa tem o seu número de modelo, então tamanhos e cores da mesma roupa ficam juntos e a foto de
-  uma nunca aparece na ficha da outra. Cadastros antigos com nome repetido ficam separados; se algum ainda estiver
-  misturado, na ficha tem **Separar outra roupa**, que já abre a roupa separada para dar um nome novo.
+- **Peças com o mesmo nome ficam separadas**: cada roupa tem o seu número de modelo, então duas roupas com o
+  mesmo nome aparecem em cartões separados, cada uma com a sua foto, ficha, grade e página no site (antes aparecia
+  a foto de uma e, ao clicar, a ficha da outra). No cadastro, ao digitar um nome que já existe, aparece um aviso
+  com **Ver a peça** e **Adicionar tamanhos ou cores nela** (para quando é a mesma roupa); se for outra roupa, é só
+  cadastrar. Ao atualizar, as roupas antigas com o mesmo nome se separam sozinhas (cadastradas em outro momento e
+  com outro preço, outra categoria ou o mesmo tamanho e cor); se alguma ainda ficar junta, na ficha tem
+  **Separar outra roupa**.
 
 - **Etiqueta com tamanho e cor um pouco maiores**: o desenho da etiqueta é o mesmo; só a linha de tamanho e cor
   ("TAM M - VINHO - REF ...") ficou com a letra um pouco maior, na impressora térmica, na impressão pelo navegador e

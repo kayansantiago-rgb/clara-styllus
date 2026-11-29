@@ -566,6 +566,13 @@ function migrar(db) {
     separarModelosAntigos(db);
   }
   db.exec('CREATE INDEX IF NOT EXISTS idx_produtos_modelo ON produtos(modelo)');
+  // 2ª passada (também para quem já tinha a coluna): separa roupas cadastradas em outro momento e com outro
+  // preço, mesmo com o mesmo nome. Só separa, nunca junta.
+  db.exec('CREATE TABLE IF NOT EXISTS migracoes (nome TEXT PRIMARY KEY, feita_em TEXT NOT NULL DEFAULT (datetime(\'now\',\'localtime\')))');
+  if (!db.prepare(`SELECT 1 FROM migracoes WHERE nome = 'modelos_por_cadastro'`).get()) {
+    separarPorCadastro(db);
+    db.prepare(`INSERT INTO migracoes (nome) VALUES ('modelos_por_cadastro')`).run();
+  }
   // Mais fotos da peça para o site (costas, detalhe do tecido…), além da foto de cada cor.
   db.exec(`CREATE TABLE IF NOT EXISTS produto_fotos_extras (
     produto_id INTEGER NOT NULL REFERENCES produtos(id),
@@ -691,4 +698,47 @@ function separarModelosAntigos(db) {
   }
 }
 
-module.exports = { abrirBanco, transacao, CONFIG_PADRAO, separarModelosAntigos };
+/**
+ * Dentro de cada modelo, as peças cadastradas no mesmo momento (o mesmo envio do cadastro) são da mesma roupa.
+ * Um cadastro feito em outro momento só continua junto se parece "mais tamanhos/cores da mesma roupa": mesma
+ * categoria, mesmo preço e sem repetir tamanho e cor. Senão é outra roupa com o mesmo nome e vira modelo próprio.
+ */
+function separarPorCadastro(db) {
+  const pecas = db.prepare('SELECT id, modelo, categoria, tamanho, cor, preco_venda, criado_em FROM produtos WHERE modelo IS NOT NULL ORDER BY modelo, id').all();
+  const norm = (v) => String(v || '').trim().toLowerCase();
+  const porModelo = new Map();
+  for (const p of pecas) {
+    if (!porModelo.has(p.modelo)) porModelo.set(p.modelo, []);
+    porModelo.get(p.modelo).push(p);
+  }
+  const up = db.prepare('UPDATE produtos SET modelo = ? WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    for (const lista of porModelo.values()) {
+      const lotes = new Map(); // criado_em → peças cadastradas juntas
+      for (const p of lista) {
+        const k = String(p.criado_em || p.id);
+        if (!lotes.has(k)) lotes.set(k, []);
+        lotes.get(k).push(p);
+      }
+      if (lotes.size < 2) continue;
+      const roupas = []; // { modelo, categoria, precos: Set, combos: Set }
+      for (const lote of lotes.values()) {
+        const combos = lote.map((p) => `${norm(p.tamanho)}|${norm(p.cor)}`);
+        const precos = new Set(lote.map((p) => p.preco_venda));
+        const cat = norm(lote[0].categoria);
+        let r = roupas.find((x) => x.categoria === cat && [...precos].every((v) => x.precos.has(v)) && !combos.some((c) => x.combos.has(c)));
+        if (!r) { r = { modelo: roupas.length ? Math.min(...lote.map((p) => p.id)) : lista[0].modelo, categoria: cat, precos: new Set(), combos: new Set() }; roupas.push(r); }
+        precos.forEach((v) => r.precos.add(v));
+        combos.forEach((c) => r.combos.add(c));
+        for (const p of lote) if (p.modelo !== r.modelo) up.run(r.modelo, p.id);
+      }
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+module.exports = { abrirBanco, transacao, CONFIG_PADRAO, separarModelosAntigos, separarPorCadastro };

@@ -843,8 +843,8 @@ Telas.produtos = (() => {
     margem();
     if (tipoBox && opcoes.repetir && opcoes.repetir.unico) mudarTipo('unico');
 
-    // Nome repetido: cada roupa precisa de um nome só dela (senão a foto de uma aparece na ficha da outra).
-    // Avisa enquanto digita; ao salvar, o sistema também confere.
+    // Nome repetido: só avisa (pode ser a mesma roupa em outro tamanho/cor). Se cadastrar mesmo assim, é outra
+    // roupa: fica no seu próprio cartão, com a sua foto, separada da que já existe.
     const avisoNome = corpo.querySelector('#cad-nome-aviso');
     const modeloProprio = novo ? (opcoes.base ? opcoes.base.modelo : null) : p.modelo;
     let nomeRepetido = null;
@@ -861,8 +861,8 @@ Telas.produtos = (() => {
       if (!nomeRepetido) return;
       const x = nomeRepetido;
       avisoNome.innerHTML = `${Icone('alerta')}<div><b>Já existe uma peça chamada "${esc(x.nome)}"${x.ativo ? '' : ' (inativa)'}.</b>
-        <span>Para outra roupa, use um nome diferente, por exemplo <b>${esc(x.nome)} Azul</b> ou <b>${esc(x.nome)} Estampado</b>.
-        Se for a mesma roupa em outro tamanho ou cor, adicione nela.</span>
+        <span>Se for <b>outra roupa</b>, pode cadastrar: as duas aparecem separadas, cada uma com a sua foto.
+        Se for a <b>mesma roupa</b> em outro tamanho ou cor, adicione nela.</span>
         <div class="cad-nome-bts"><button type="button" class="btn btn-claro btn-peq" data-nome-acao="ver">${Icone('olho')} Ver a peça</button>
         <button type="button" class="btn btn-claro btn-peq" data-nome-acao="adicionar">${Icone('mais')} Adicionar tamanhos ou cores nela</button></div></div>`;
     };
@@ -880,11 +880,6 @@ Telas.produtos = (() => {
 
     form.onsubmit = async (ev) => {
       ev.preventDefault();
-      await conferirNome();
-      if (nomeRepetido) {
-        form.nome.focus();
-        return aviso(`Já existe uma peça chamada "${nomeRepetido.nome}". Dê outro nome para esta.`, 'erro');
-      }
       const fazerOutro = !!(ev.submitter && ev.submitter.dataset.outro);
       const d = U.dadosForm(form);
       const base = {
@@ -1244,13 +1239,10 @@ Telas.produtos = (() => {
     corpo.querySelector('[data-fechar]').onclick = fecharModal;
     ok.onclick = async () => {
       try {
-        const r = await api('/api/produtos/separar', { metodo: 'POST', corpo: { ids: marcados() } });
+        await api('/api/produtos/separar', { metodo: 'POST', corpo: { ids: marcados() } });
         fecharModal();
-        await carregar();
-        // As duas roupas ainda têm o mesmo nome: já abre a separada para dar um nome só dela.
-        const separada = await api(`/api/produtos/${r.ids[0]}`);
-        aviso('Pronto, separada. Agora dê um nome diferente para esta roupa (ex.: com a cor ou a estampa).');
-        formulario(separada);
+        aviso('Pronto: agora são duas roupas, cada uma no seu cartão.');
+        carregar();
       } catch (e) { erro(e); }
     };
   }
