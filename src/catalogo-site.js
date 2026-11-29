@@ -49,19 +49,19 @@ function parcelasSemJuros(cfg) {
  */
 function montarPecas(db, { soEstoque = true } = {}) {
   const produtos = db.prepare(
-    `SELECT p.id, p.nome, p.referencia, p.categoria, p.tamanho, p.cor, p.preco_venda, p.preco_anterior, p.estoque, p.foto_versao, p.criado_em,
+    `SELECT p.id, p.modelo, p.nome, p.referencia, p.categoria, p.tamanho, p.cor, p.preco_venda, p.preco_anterior, p.estoque, p.foto_versao, p.criado_em,
        p.foto360_versao, p.foto360_n, p.extras_versao, p.extras_n, p.video_versao, f.tipo AS foto_tipo
      FROM produtos p LEFT JOIN produto_fotos f ON f.produto_id = p.id
      WHERE p.ativo = 1 AND p.servico = 0 AND p.atalho = 0 AND p.excluido_em IS NULL ORDER BY p.id`
   ).all();
   const vendas30 = new Map(db.prepare(
-    `SELECT lower(p.nome) || '|' || COALESCE(p.referencia, '') AS k, SUM(i.quantidade) AS n
+    `SELECT p.modelo AS k, SUM(i.quantidade) AS n
      FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p ON p.id = i.produto_id
      WHERE v.status = 'concluida' AND v.criado_em >= datetime('now','localtime','-30 days') GROUP BY 1`
   ).all().map((r) => [r.k, r.n]));
   const mapa = new Map();
   for (const p of produtos) {
-    const k = `${String(p.nome).toLowerCase()}|${p.referencia || ''}`;
+    const k = p.modelo || p.id; // modelo: os tamanhos e cores da mesma roupa
     if (!mapa.has(k)) mapa.set(k, { k, itens: [] });
     mapa.get(k).itens.push(p);
   }

@@ -9,7 +9,8 @@ function preparar() {
   const { chamar } = api;
   const P = (c) => chamar('POST', '/api/produtos', { estoque: 10, ...c }).corpo;
   const vestidoM = P({ nome: 'Vestido Midi', categoria: 'Vestidos', tamanho: 'M', cor: 'Preto', preco_venda: 20000, preco_custo: 8000 });
-  const vestidoG = P({ nome: 'Vestido Midi', categoria: 'Vestidos', tamanho: 'G', cor: 'Preto', preco_venda: 20000, preco_custo: 8000 });
+  // O G é outro tamanho da mesma roupa: entra no modelo do M.
+  const vestidoG = P({ nome: 'Vestido Midi', categoria: 'Vestidos', tamanho: 'G', cor: 'Preto', preco_venda: 20000, preco_custo: 8000, modelo: vestidoM.modelo });
   const blusa = P({ nome: 'Blusa Linho', categoria: 'Blusas', tamanho: 'M', preco_venda: 5000, preco_custo: 2000 });
   const saia = P({ nome: 'Saia Jeans', categoria: 'Saias', tamanho: 'P', preco_venda: 3000, preco_custo: 1000 });
   const ana = chamar('POST', '/api/clientes', { nome: 'Ana Souza', telefone: '63999990000' }).corpo;
@@ -186,16 +187,17 @@ test('selos dos produtos (novidade, mais vendida, última peça, parada) e ficha
   const { chamar, db } = require('./ajuda').novaApi();
   const P = (c) => chamar('POST', '/api/produtos/grade', c).corpo;
   const [calca] = P({ nome: 'Calça Wide', preco_venda: 18990, preco_custo: 8000, variantes: [{ tamanho: '38', quantidade: 10 }, { tamanho: '40', quantidade: 2 }] });
-  P({ nome: 'Blazer', preco_venda: 42990, variantes: [{ tamanho: 'G', quantidade: 1 }] });
-  P({ nome: 'Saia Antiga', preco_venda: 9990, variantes: [{ tamanho: 'M', quantidade: 3 }] });
+  const [blazer] = P({ nome: 'Blazer', preco_venda: 42990, variantes: [{ tamanho: 'G', quantidade: 1 }] });
+  const [saia] = P({ nome: 'Saia Antiga', preco_venda: 9990, variantes: [{ tamanho: 'M', quantidade: 3 }] });
   chamar('POST', '/api/caixa/abrir', { valor_abertura: 0 });
   chamar('POST', '/api/vendas', { itens: [{ produto_id: calca.id, quantidade: 2 }], pagamentos: [{ forma: 'pix', valor: 37980 }] });
   db.prepare(`UPDATE produtos SET criado_em = datetime('now','localtime','-90 days') WHERE nome IN ('Saia Antiga', 'Calça Wide')`).run();
   const s = chamar('GET', '/api/produtos/selos').corpo;
-  assert.deepEqual(s['calça wide|'], ['mais_vendida']);
-  assert.deepEqual(s['blazer|'], ['novidade', 'ultima']);
-  assert.deepEqual(s['saia antiga|'], ['parada']);
-  const f = chamar('GET', '/api/produtos/ficha?nome=Calça Wide').corpo;
+  assert.deepEqual(s[String(calca.modelo)], ['mais_vendida']);
+  assert.deepEqual(s[String(blazer.modelo)], ['novidade', 'ultima']);
+  assert.deepEqual(s[String(saia.modelo)], ['parada']);
+  const f = chamar('GET', `/api/produtos/ficha?modelo=${calca.modelo}`).corpo;
+  assert.equal(f.nome, 'Calça Wide');
   assert.equal(f.vendidas_30, 2);
   assert.equal(f.total_30, 37980);
   assert.equal(f.semanas.length, 8);

@@ -3,14 +3,13 @@
 /**
  * Giro do estoque e clientes interessadas.
  *
- * - Curva ABC: os modelos (nome + referência, juntando tamanhos e cores) que fazem 80% do faturamento
+ * - Curva ABC: os modelos (cada roupa, juntando os seus tamanhos e cores) que fazem 80% do faturamento
  *   são "A", os próximos 15% "B" e o resto "C".
  * - Peças paradas: modelos com estoque que não vendem há N dias (ou nunca venderam desde o cadastro).
  * - Interessadas: quando chega peça nova, as clientes que pediram na lista de espera ou que costumam
  *   comprar aquela categoria no tamanho que chegou.
  */
 
-const modelo = (nome, ref) => `${String(nome || '').trim().toLowerCase()}|${String(ref || '').trim().toLowerCase()}`;
 
 function instalarGiro({ db, rota, erro, texto, plano, planos }) {
   const hoje = () => new Date().toLocaleDateString('sv-SE');
@@ -19,19 +18,19 @@ function instalarGiro({ db, rota, erro, texto, plano, planos }) {
     const de = texto(query.get('de'), 10) || hoje();
     const ate = texto(query.get('ate'), 10) || hoje();
     const linhas = planos(db.prepare(
-      `SELECT p.id, p.nome, p.referencia, p.categoria, p.foto_versao, SUM(i.quantidade) AS pecas, SUM(i.total) AS total
+      `SELECT p.id, p.modelo, p.nome, p.referencia, p.categoria, p.foto_versao, SUM(i.quantidade) AS pecas, SUM(i.total) AS total
        FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p ON p.id = i.produto_id
        WHERE v.status = 'concluida' AND date(v.criado_em) BETWEEN ? AND ? AND p.servico = 0
        GROUP BY p.id`
     ).all(de, ate));
     const estoques = planos(db.prepare(
-      `SELECT nome, referencia, SUM(MAX(estoque, 0)) AS estoque FROM produtos
-       WHERE ativo = 1 AND excluido_em IS NULL AND servico = 0 GROUP BY lower(trim(nome)), lower(trim(COALESCE(referencia, '')))`
+      `SELECT modelo, SUM(MAX(estoque, 0)) AS estoque FROM produtos
+       WHERE ativo = 1 AND excluido_em IS NULL AND servico = 0 GROUP BY modelo`
     ).all());
-    const estoquePorModelo = new Map(estoques.map((e) => [modelo(e.nome, e.referencia), e.estoque]));
+    const estoquePorModelo = new Map(estoques.map((e) => [e.modelo, e.estoque]));
     const grupos = new Map();
     for (const l of linhas) {
-      const k = modelo(l.nome, l.referencia);
+      const k = l.modelo;
       const g = grupos.get(k) || { nome: l.nome, referencia: l.referencia || null, categoria: l.categoria || null, foto_id: null, foto_versao: null, pecas: 0, total: 0 };
       g.pecas += l.pecas;
       g.total += l.total;
@@ -63,7 +62,7 @@ function instalarGiro({ db, rota, erro, texto, plano, planos }) {
     const dias = Math.min(730, Math.max(15, Number(query.get('dias')) || 90));
     const corte = new Date(Date.now() - dias * 864e5).toLocaleDateString('sv-SE');
     const variantes = planos(db.prepare(
-      `SELECT p.id, p.nome, p.referencia, p.categoria, p.tamanho, p.cor, p.estoque, p.preco_custo, p.preco_venda, p.preco_anterior,
+      `SELECT p.id, p.modelo, p.nome, p.referencia, p.categoria, p.tamanho, p.cor, p.estoque, p.preco_custo, p.preco_venda, p.preco_anterior,
          p.foto_versao, p.criado_em,
          (SELECT MAX(v.criado_em) FROM venda_itens i JOIN vendas v ON v.id = i.venda_id
           WHERE i.produto_id = p.id AND v.status = 'concluida') AS ultima_venda
@@ -71,7 +70,7 @@ function instalarGiro({ db, rota, erro, texto, plano, planos }) {
     ).all());
     const grupos = new Map();
     for (const v of variantes) {
-      const k = modelo(v.nome, v.referencia);
+      const k = v.modelo;
       const g = grupos.get(k) || {
         nome: v.nome, referencia: v.referencia || null, categoria: v.categoria || null, foto_id: null, foto_versao: null,
         estoque: 0, valor_custo: 0, valor_venda: 0, ultima_venda: null, cadastrado_em: v.criado_em, em_liquidacao: false, tamanhos: new Set(),

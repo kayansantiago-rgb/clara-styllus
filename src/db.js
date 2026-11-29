@@ -558,6 +558,14 @@ function migrar(db) {
     db.exec('ALTER TABLE produtos ADD COLUMN foto360_versao INTEGER');
     db.exec('ALTER TABLE produtos ADD COLUMN foto360_n INTEGER NOT NULL DEFAULT 0');
   }
+  // Modelo da peça: os tamanhos e cores da mesma roupa têm o mesmo número; uma roupa cadastrada à parte
+  // tem o seu, mesmo com o mesmo nome. Antes o modelo era "mesmo nome + referência", o que misturava duas
+  // roupas diferentes de mesmo nome (foto de uma, ficha da outra).
+  if (!colunas('produtos').includes('modelo')) {
+    db.exec('ALTER TABLE produtos ADD COLUMN modelo INTEGER');
+    separarModelosAntigos(db);
+  }
+  db.exec('CREATE INDEX IF NOT EXISTS idx_produtos_modelo ON produtos(modelo)');
   // Mais fotos da peça para o site (costas, detalhe do tecido…), além da foto de cada cor.
   db.exec(`CREATE TABLE IF NOT EXISTS produto_fotos_extras (
     produto_id INTEGER NOT NULL REFERENCES produtos(id),
@@ -649,4 +657,38 @@ function transacao(db, fn) {
   }
 }
 
-module.exports = { abrirBanco, transacao, CONFIG_PADRAO };
+/**
+ * Dá um modelo às peças cadastradas antes de existir o número de modelo. Começa pelo jeito antigo (mesmo nome
+ * + referência) e separa o que claramente é outra roupa: categoria diferente ou o mesmo tamanho e cor repetido
+ * (uma roupa não tem dois "M Preto"). O que ficar junto por engano dá para separar na ficha da peça.
+ */
+function separarModelosAntigos(db) {
+  const pecas = db.prepare('SELECT id, nome, referencia, categoria, tamanho, cor FROM produtos ORDER BY id').all();
+  const norm = (v) => String(v || '').trim().toLowerCase();
+  const grupos = new Map();
+  for (const p of pecas) {
+    const k = `${norm(p.nome)}|${norm(p.referencia)}`;
+    if (!grupos.has(k)) grupos.set(k, []);
+    grupos.get(k).push(p);
+  }
+  const up = db.prepare('UPDATE produtos SET modelo = ? WHERE id = ?');
+  db.exec('BEGIN');
+  try {
+    for (const lista of grupos.values()) {
+      const modelos = []; // { id, categoria, combos: Set }
+      for (const p of lista) {
+        const combo = `${norm(p.tamanho)}|${norm(p.cor)}`;
+        let m = modelos.find((x) => x.categoria === norm(p.categoria) && !x.combos.has(combo));
+        if (!m) { m = { id: p.id, categoria: norm(p.categoria), combos: new Set() }; modelos.push(m); }
+        m.combos.add(combo);
+        up.run(m.id, p.id);
+      }
+    }
+    db.exec('COMMIT');
+  } catch (e) {
+    db.exec('ROLLBACK');
+    throw e;
+  }
+}
+
+module.exports = { abrirBanco, transacao, CONFIG_PADRAO, separarModelosAntigos };

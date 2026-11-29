@@ -104,7 +104,8 @@ test('cadastro da grade com quantidade por tamanho/cor e códigos do fornecedor'
   // Repetido na grade, código usado duas vezes, ou variação que já existe: nada é gravado.
   assert.equal(chamar('POST', '/api/produtos/grade', { nome: 'X', variantes: [{ tamanho: 'P' }, { tamanho: 'p' }] }).status, 400);
   assert.equal(chamar('POST', '/api/produtos/grade', { nome: 'X', variantes: [{ tamanho: 'P', codigo: '1' }, { tamanho: 'M', codigo: '1' }] }).status, 400);
-  const dup = chamar('POST', '/api/produtos/grade', { nome: 'calça wide', referencia: '77', variantes: [{ tamanho: '42', cor: 'Bege' }, { tamanho: '38', cor: 'bege' }] });
+  // Mais tamanhos na mesma roupa (com o modelo): o que ela já tem não repete.
+  const dup = chamar('POST', '/api/produtos/grade', { nome: 'calça wide', referencia: '77', modelo: r.corpo[0].modelo, variantes: [{ tamanho: '42', cor: 'Bege' }, { tamanho: '38', cor: 'bege' }] });
   assert.equal(dup.status, 409);
   assert.equal(chamar('GET', '/api/produtos?q=Calça').corpo.length, 3); // o 42 não ficou gravado
 

@@ -32,7 +32,7 @@ const Catalogo = (() => {
     const mapa = new Map();
     for (const p of produtos) {
       if (p.servico || !p.ativo) continue;
-      const k = `${p.nome.trim().toLowerCase()}|${(p.referencia || '').trim().toLowerCase()}`;
+      const k = String(p.modelo || p.id);
       const m = mapa.get(k) || { chave: k, nome: p.nome, categoria: p.categoria, variantes: [] };
       m.variantes.push(p);
       mapa.set(k, m);

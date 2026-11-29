@@ -8,11 +8,14 @@ const PNG_1PX = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfF
 
 test('grade tamanho × cor soma o estoque e ordena os tamanhos', () => {
   const { chamar } = novaApi();
+  let modelo;
   for (const [t, c, e] of [['G', 'Preto', 3], ['P', 'Preto', 2], ['M', 'Off', 4], ['GG', 'Off', 0], ['M', 'Preto', 1]]) {
-    chamar('POST', '/api/produtos', { nome: 'Vestido Midi', referencia: '10', tamanho: t, cor: c, estoque: e });
+    modelo = chamar('POST', '/api/produtos', { nome: 'Vestido Midi', referencia: '10', tamanho: t, cor: c, estoque: e, modelo }).corpo.modelo;
   }
   chamar('POST', '/api/produtos', { nome: 'Outro', tamanho: 'P', estoque: 9 });
-  const g = chamar('GET', '/api/produtos/grade?nome=vestido%20midi&referencia=10').corpo;
+  const g = chamar('GET', `/api/produtos/grade?modelo=${modelo}`).corpo;
+  // Chamada antiga (pelo nome) ainda acha o mesmo modelo.
+  assert.equal(chamar('GET', '/api/produtos/grade?nome=vestido%20midi&referencia=10').corpo.total, 10);
   assert.deepEqual(g.tamanhos, ['P', 'M', 'G', 'GG']);
   assert.deepEqual(g.cores, ['Off', 'Preto']);
   assert.equal(g.celulas['Preto|G'].estoque, 3);

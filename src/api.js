@@ -431,7 +431,7 @@ function criarApi(db, opcoes = {}) {
     const cfg = config();
     const p = buscarProduto(params.id);
     const { dados } = catalogoSite.montarDados(db, cfg, opcoesCatalogo(cfg));
-    const ids = new Set(db.prepare(`SELECT id FROM produtos WHERE nome = ? COLLATE NOCASE AND COALESCE(referencia, '') = ?`).all(p.nome, p.referencia || '').map((r) => r.id));
+    const ids = new Set(db.prepare('SELECT id FROM produtos WHERE modelo = ?').all(p.modelo).map((r) => r.id));
     const peca = dados.pecas.find((x) => ids.has(x.lk));
     if (!peca) throw erro(404, 'Esta peça não está no site (sem estoque ou inativa).');
     if (!cfg.catalogo_site_url) throw erro(400, 'O site ainda não foi publicado. Publique em Produtos → Site da loja.');
@@ -518,6 +518,20 @@ function criarApi(db, opcoes = {}) {
     return p;
   };
 
+  /**
+   * Número do modelo pedido na tela: ?modelo=123 (o normal) ou, em chamadas antigas, ?nome=&referencia= (o
+   * modelo da primeira peça com esse nome).
+   */
+  const modeloDaConsulta = (query) => {
+    const m = Number(query.get('modelo'));
+    if (Number.isInteger(m) && m > 0) return m;
+    const nome = texto(query.get('nome'));
+    if (!nome) return null;
+    const ref = texto(query.get('referencia')) || '';
+    const r = db.prepare(`SELECT modelo FROM produtos WHERE nome = ? COLLATE NOCASE AND COALESCE(referencia,'') = ? ORDER BY ativo DESC, id LIMIT 1`).get(nome, ref);
+    return r ? r.modelo : null;
+  };
+
   const buscarProduto = (id) => {
     const p = plano(db.prepare('SELECT * FROM produtos WHERE id = ?').get(id));
     if (!p) throw erro(404, 'Produto não encontrado.');
@@ -597,7 +611,7 @@ function criarApi(db, opcoes = {}) {
    * Variações "vazias": cadastradas com 0 e que nunca tiveram estoque nem movimento (o cadastro em grade
    * cruza todos os tamanhos com todas as cores). Aparecem como esgotadas sem nunca terem existido.
    */
-  const SQL_VAZIAS = `SELECT p.id, p.nome, p.referencia, p.tamanho, p.cor FROM produtos p
+  const SQL_VAZIAS = `SELECT p.id, p.nome, p.referencia, p.tamanho, p.cor, p.modelo FROM produtos p
     WHERE p.ativo = 1 AND p.excluido_em IS NULL AND p.servico = 0 AND p.estoque = 0
       AND NOT EXISTS (SELECT 1 FROM estoque_movimentos m WHERE m.produto_id = p.id)
       AND NOT EXISTS (SELECT 1 FROM venda_itens x WHERE x.produto_id = p.id)
@@ -608,10 +622,11 @@ function criarApi(db, opcoes = {}) {
       AND NOT EXISTS (SELECT 1 FROM inventario_leituras x WHERE x.produto_id = p.id)
       AND NOT EXISTS (SELECT 1 FROM espera x WHERE x.produto_id = p.id)`;
   rota('GET', '/api/produtos/vazias', ({ query }) => {
-    const nome = texto(query.get('nome'));
-    const ref = texto(query.get('referencia'));
-    return planos(db.prepare(`${SQL_VAZIAS} ${nome ? 'AND p.nome = ? COLLATE NOCASE AND (? IS NULL OR p.referencia = ?)' : ''}
-      ORDER BY p.nome, p.cor, p.tamanho`).all(...(nome ? [nome, ref, ref] : [])));
+    const modelo = modeloDaConsulta(query);
+    const filtrar = query.get('modelo') || query.get('nome');
+    if (filtrar && !modelo) return [];
+    return planos(db.prepare(`${SQL_VAZIAS} ${filtrar ? 'AND p.modelo = ?' : ''}
+      ORDER BY p.nome, p.cor, p.tamanho`).all(...(filtrar ? [modelo] : [])));
   }, 'admin');
   rota('POST', '/api/produtos/vazias/apagar', ({ corpo }) => {
     const ids = new Set((Array.isArray(corpo.ids) ? corpo.ids : []).map(Number));
@@ -630,20 +645,19 @@ function criarApi(db, opcoes = {}) {
   }, 'admin');
 
   /**
-   * Selos dos modelos (nome + referência): novidade, mais vendida, última peça e parada.
-   * Devolve { "nome|ref": ['novidade', ...] } para a tela de Produtos.
+   * Selos dos modelos: novidade, mais vendida, última peça e parada.
+   * Devolve { "<modelo>": ['novidade', ...] } para a tela de Produtos.
    */
   rota('GET', '/api/produtos/selos', () => {
     const modelos = db.prepare(
-      `SELECT lower(p.nome) || '|' || COALESCE(p.referencia, '') AS k,
+      `SELECT CAST(p.modelo AS TEXT) AS k,
          MIN(p.criado_em) AS criado, SUM(CASE WHEN p.servico = 0 AND p.estoque > 0 THEN p.estoque ELSE 0 END) AS estoque,
          (SELECT MAX(v.criado_em) FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p2 ON p2.id = i.produto_id
-           WHERE v.status = 'concluida' AND lower(p2.nome) = lower(p.nome) AND COALESCE(p2.referencia,'') = COALESCE(p.referencia,'')) AS ultima,
+           WHERE v.status = 'concluida' AND p2.modelo = p.modelo) AS ultima,
          (SELECT COALESCE(SUM(i.quantidade),0) FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p2 ON p2.id = i.produto_id
-           WHERE v.status = 'concluida' AND v.criado_em >= datetime('now','localtime','-30 days')
-             AND lower(p2.nome) = lower(p.nome) AND COALESCE(p2.referencia,'') = COALESCE(p.referencia,'')) AS v30
+           WHERE v.status = 'concluida' AND v.criado_em >= datetime('now','localtime','-30 days') AND p2.modelo = p.modelo) AS v30
        FROM produtos p WHERE p.ativo = 1 AND p.atalho = 0 AND p.servico = 0
-       GROUP BY lower(p.nome), COALESCE(p.referencia, '')`
+       GROUP BY p.modelo`
     ).all();
     const dias = (d) => (d ? (Date.now() - new Date(String(d).replace(' ', 'T')).getTime()) / 864e5 : Infinity);
     const top = new Set(modelos.filter((m) => m.v30 >= 2).sort((a, b) => b.v30 - a.v30).slice(0, 5).map((m) => m.k));
@@ -661,54 +675,49 @@ function criarApi(db, opcoes = {}) {
 
   /** Ficha do modelo: vendas (30 dias e total), há quantos dias está na loja, vendas por tamanho e por semana. */
   rota('GET', '/api/produtos/ficha', ({ query }) => {
-    const nome = texto(query.get('nome'));
-    if (!nome) throw erro(400, 'Informe o nome do produto.');
-    const ref = texto(query.get('referencia')) || '';
-    const doModelo = `lower(p.nome) = lower(?) AND COALESCE(p.referencia,'') = ?`;
-    const itens = planos(db.prepare(`SELECT * FROM produtos p WHERE ${doModelo}`).all(nome, ref));
+    const modelo = modeloDaConsulta(query);
+    if (!modelo) throw erro(query.get('modelo') || query.get('nome') ? 404 : 400, query.get('modelo') || query.get('nome') ? 'Produto não encontrado.' : 'Informe o modelo do produto.');
+    const doModelo = 'p.modelo = ?';
+    const nome = modelo; // o parâmetro das consultas abaixo
+    const itens = planos(db.prepare(`SELECT * FROM produtos p WHERE ${doModelo} ORDER BY p.id`).all(modelo));
     if (!itens.length) throw erro(404, 'Produto não encontrado.');
+    const ref = itens[0].referencia || '';
     const vendas = (extra = '') => db.prepare(
       `SELECT COALESCE(SUM(i.quantidade),0) AS pecas, COALESCE(SUM(i.total),0) AS total
        FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p ON p.id = i.produto_id
        WHERE v.status = 'concluida' AND ${doModelo} ${extra}`
-    ).get(nome, ref);
+    ).get(nome);
     const mes = vendas(`AND v.criado_em >= datetime('now','localtime','-30 days')`);
     const sempre = vendas();
     const ultima = db.prepare(
       `SELECT MAX(v.criado_em) AS d FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p ON p.id = i.produto_id
        WHERE v.status = 'concluida' AND ${doModelo}`
-    ).get(nome, ref).d;
+    ).get(nome).d;
     const porTamanho = planos(db.prepare(
       `SELECT COALESCE(NULLIF(p.tamanho,''),'Único') AS tamanho, SUM(i.quantidade) AS pecas
        FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p ON p.id = i.produto_id
        WHERE v.status = 'concluida' AND ${doModelo} GROUP BY 1 ORDER BY pecas DESC`
-    ).all(nome, ref));
+    ).all(nome));
     // Peças vendidas em cada uma das últimas 8 semanas (a última é a atual).
     const semanas = Array.from({ length: 8 }, (_, i) => db.prepare(
       `SELECT COALESCE(SUM(i.quantidade),0) AS n FROM venda_itens i JOIN vendas v ON v.id = i.venda_id JOIN produtos p ON p.id = i.produto_id
        WHERE v.status = 'concluida' AND ${doModelo}
          AND v.criado_em >= datetime('now','localtime', ?) AND v.criado_em < datetime('now','localtime', ?)`
-    ).get(nome, ref, `-${(8 - i) * 7} days`, i === 7 ? '+1 day' : `-${(7 - i) * 7} days`).n);
+    ).get(nome, `-${(8 - i) * 7} days`, i === 7 ? '+1 day' : `-${(7 - i) * 7} days`).n);
     const criado = itens.map((p) => p.criado_em).sort()[0];
     return {
-      nome: itens[0].nome, referencia: ref || null, criado_em: criado, ultima_venda: ultima,
+      modelo, nome: itens[0].nome, referencia: ref || null, criado_em: criado, ultima_venda: ultima,
       vendidas_30: mes.pecas, total_30: mes.total, vendidas_total: sempre.pecas, total_vendido: sempre.total,
       por_tamanho: porTamanho, semanas,
     };
   });
 
   rota('GET', '/api/produtos/grade', ({ query }) => {
-    const nome = texto(query.get('nome'));
-    if (!nome) throw erro(400, 'Informe o nome do produto.');
-    const ref = texto(query.get('referencia'));
-    const itens = planos(
-      db
-        .prepare(
-          `SELECT * FROM produtos WHERE ativo = 1 AND nome = ? COLLATE NOCASE
-           AND (? IS NULL OR referencia = ?)`
-        )
-        .all(nome, ref, ref)
-    );
+    if (!query.get('modelo') && !query.get('nome')) throw erro(400, 'Informe o modelo do produto.');
+    const modelo = modeloDaConsulta(query);
+    const itens = modelo ? planos(db.prepare('SELECT * FROM produtos WHERE ativo = 1 AND modelo = ? ORDER BY id').all(modelo)) : [];
+    const nome = texto(query.get('nome')) || '';
+    const ref = itens[0] ? itens[0].referencia || null : texto(query.get('referencia'));
     const tamanhos = [...new Set(itens.map((p) => p.tamanho || '—'))].sort((a, b) => pesoTamanho(a) - pesoTamanho(b) || a.localeCompare(b));
     const cores = [...new Set(itens.map((p) => p.cor || '—'))].sort((a, b) => a.localeCompare(b));
     const celulas = {};
@@ -719,7 +728,7 @@ function criarApi(db, opcoes = {}) {
       c.minimo += p.estoque_minimo;
       c.ids.push(p.id);
     }
-    return { nome: itens[0]?.nome || nome, referencia: ref, tamanhos, cores, celulas, total: itens.reduce((a, p) => a + p.estoque, 0) };
+    return { modelo, nome: itens[0]?.nome || nome, referencia: ref, tamanhos, cores, celulas, total: itens.reduce((a, p) => a + p.estoque, 0) };
   });
 
   rota('GET', '/api/produtos/:id/foto', ({ params }) => {
@@ -864,7 +873,7 @@ function criarApi(db, opcoes = {}) {
   });
 
   /** Grava um produto novo (chamar dentro de uma transação). */
-  const inserirProduto = (p, estoqueInicial) => {
+  const inserirProduto = (p, estoqueInicial, modelo = null) => {
       if (p.codigo && db.prepare('SELECT 1 FROM produtos WHERE codigo = ?').get(p.codigo)) {
         throw erro(409, `Já existe um produto com o código ${p.codigo}.`);
       }
@@ -879,6 +888,8 @@ function criarApi(db, opcoes = {}) {
           p.preco_custo, p.preco_venda, estoqueInicial, p.estoque_minimo, p.ncm,
           p.preco_anterior && p.preco_anterior > p.preco_venda ? p.preco_anterior : null);
       const id = Number(r.lastInsertRowid);
+      // Modelo: o informado (mais tamanhos/cores de uma roupa que já existe) ou um novo, só desta roupa.
+      db.prepare('UPDATE produtos SET modelo = ? WHERE id = ?').run(modelo || id, id);
       if (p.servico || p.atalho || p.preco_unico) {
         db.prepare('UPDATE produtos SET servico = ?, atalho = ?, preco_unico = ? WHERE id = ?').run(p.servico || 0, p.atalho || 0, p.preco_unico || 0, id);
       }
@@ -894,10 +905,19 @@ function criarApi(db, opcoes = {}) {
       return buscarProduto(id);
   };
 
+  /** Modelo existente informado no cadastro (para pôr mais tamanhos/cores na mesma roupa), ou null. */
+  const modeloExistente = (v) => {
+    if (v === undefined || v === null || v === '') return null;
+    const m = Number(v);
+    if (!Number.isInteger(m) || m < 1 || !db.prepare('SELECT 1 FROM produtos WHERE modelo = ?').get(m)) throw erro(400, 'Modelo não encontrado.');
+    return m;
+  };
+
   rota('POST', '/api/produtos', ({ corpo }) => {
     const p = lerProduto(corpo || {});
     const estoqueInicial = inteiro(corpo.estoque, 'estoque', { min: 0, padrao: 0 });
-    return transacao(db, () => inserirProduto(p, estoqueInicial));
+    const modelo = modeloExistente(corpo.modelo);
+    return transacao(db, () => inserirProduto(p, estoqueInicial, modelo));
   }, 'admin');
 
   /**
@@ -924,19 +944,42 @@ function criarApi(db, opcoes = {}) {
       }
       return { tamanho, cor, codigo, quantidade: inteiro(v.quantidade, 'quantidade', { min: 0, padrao: 0 }) };
     });
+    // Mais tamanhos/cores de uma roupa que já existe: entram no modelo dela (sem repetir o que ela já tem).
+    // Sem modelo, é uma roupa nova: ganha o seu, mesmo que outra roupa tenha o mesmo nome.
+    let modelo = modeloExistente(corpo.modelo);
     return transacao(db, () => lista.map((v) => {
-      const existe = db
-        .prepare(
-          `SELECT id FROM produtos WHERE ativo = 1 AND nome = ? COLLATE NOCASE
-           AND COALESCE(referencia,'') = COALESCE(?, '') AND COALESCE(tamanho,'') = COALESCE(?, '') COLLATE NOCASE
-           AND COALESCE(cor,'') = COALESCE(?, '') COLLATE NOCASE`
-        )
-        .get(base.nome, base.referencia, v.tamanho, v.cor);
-      if (existe) {
-        throw erro(409, `Já existe "${base.nome}" ${[v.tamanho, v.cor].filter(Boolean).join(' ')} cadastrado. Use "Entrada por bipagem" para somar estoque.`);
+      if (modelo) {
+        const existe = db
+          .prepare(
+            `SELECT id FROM produtos WHERE ativo = 1 AND modelo = ?
+             AND COALESCE(tamanho,'') = COALESCE(?, '') COLLATE NOCASE AND COALESCE(cor,'') = COALESCE(?, '') COLLATE NOCASE`
+          )
+          .get(modelo, v.tamanho, v.cor);
+        if (existe) {
+          throw erro(409, `Já existe "${base.nome}" ${[v.tamanho, v.cor].filter(Boolean).join(' ')} cadastrado. Use "Entrada por bipagem" para somar estoque.`);
+        }
       }
-      return inserirProduto({ ...base, tamanho: v.tamanho, cor: v.cor, codigo: v.codigo }, v.quantidade);
+      const criado = inserirProduto({ ...base, tamanho: v.tamanho, cor: v.cor, codigo: v.codigo }, v.quantidade, modelo);
+      if (!modelo) modelo = criado.modelo;
+      return criado;
     }));
+  }, 'admin');
+
+  /**
+   * Separa peças do modelo em que estão (eram outra roupa com o mesmo nome): as escolhidas viram um modelo
+   * novo, só delas.
+   */
+  rota('POST', '/api/produtos/separar', ({ corpo }) => {
+    const ids = [...new Set((Array.isArray(corpo && corpo.ids) ? corpo.ids : []).map(Number))].filter((n) => Number.isInteger(n) && n > 0);
+    if (!ids.length) throw erro(400, 'Escolha as peças que são de outra roupa.');
+    const pecas = ids.map((id) => buscarProduto(id));
+    const modelo = pecas[0].modelo;
+    if (pecas.some((p) => p.modelo !== modelo)) throw erro(400, 'As peças escolhidas são de modelos diferentes.');
+    const total = db.prepare('SELECT COUNT(*) AS n FROM produtos WHERE modelo = ?').get(modelo).n;
+    if (ids.length >= total) throw erro(400, 'Deixe pelo menos uma peça no modelo atual.');
+    const novo = Math.min(...ids);
+    transacao(db, () => { for (const id of ids) db.prepare('UPDATE produtos SET modelo = ? WHERE id = ?').run(novo, id); });
+    return { modelo: novo, ids };
   }, 'admin');
 
   /** Entrada de mercadoria em lote (ex.: bipando as peças que chegaram). */

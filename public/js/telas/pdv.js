@@ -694,7 +694,7 @@ Telas.pdv = (() => {
     const n = parseFloat(x.replace(',', '.'));
     return Number.isFinite(n) ? 100 + n : 1000;
   };
-  const chaveModelo = (p) => `${String(p.nome).trim().toLowerCase()}|${p.referencia || ''}`;
+  const chaveModelo = (p) => String(p.modelo || p.id); // cada roupa é um modelo, mesmo com nome igual ao de outra
   /** Junta as variações (tamanho/cor) do mesmo modelo num cartão só. */
   function agrupar(lista) {
     const m = new Map();

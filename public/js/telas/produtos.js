@@ -95,7 +95,7 @@ Telas.produtos = (() => {
   const SELOS = {
     novidade: ['Novidade', 'estrela'], mais_vendida: ['Mais vendida', 'fogo'], ultima: ['Última peça', 'alerta'], parada: ['Parada', 'relogio'],
   };
-  const selosDe = (p) => selos[`${String(p.nome).toLowerCase()}|${p.referencia || ''}`] || [];
+  const selosDe = (p) => selos[String(p.modelo)] || [];
   const selosHtml = (p, classe = '') => selosDe(p).map((k) => `<span class="pr-selo pr-selo-${k} ${classe}" title="${{
     novidade: 'Chegou há menos de 15 dias', mais_vendida: 'Entre as 5 que mais venderam nos últimos 30 dias',
     ultima: 'Só tem 1 peça deste modelo', parada: 'Sem vender há mais de 60 dias',
@@ -137,7 +137,7 @@ Telas.produtos = (() => {
   function limparVazias(vs, depois) {
     const grupos = new Map();
     for (const v of vs) {
-      const k = `${v.nome}|${v.referencia || ''}`;
+      const k = v.modelo || v.id;
       if (!grupos.has(k)) grupos.set(k, { nome: v.nome, referencia: v.referencia, itens: [] });
       grupos.get(k).itens.push(v);
     }
@@ -217,7 +217,7 @@ Telas.produtos = (() => {
     const comCusto = fisicos.filter((p) => p.preco_custo > 0 && p.estoque > 0);
     const vendaComCusto = comCusto.reduce((a, p) => a + p.estoque * p.preco_venda, 0);
     const custoComCusto = comCusto.reduce((a, p) => a + p.estoque * p.preco_custo, 0);
-    const modelos = new Set(base.map((p) => `${p.nome}|${p.referencia || ''}`)).size;
+    const modelos = new Set(base.map((p) => p.modelo || p.id)).size;
     const repor = fisicos.filter((p) => p.estoque > 0 && p.estoque <= p.estoque_minimo).length;
     const zerados = fisicos.filter((p) => p.estoque <= 0).length;
     const admin = U.sessao.ehAdmin();
@@ -287,7 +287,7 @@ Telas.produtos = (() => {
   function desenharModelos(el) {
     const mapa = new Map();
     lista.forEach((p, i) => {
-      const k = `${p.nome}|${p.referencia || ''}`;
+      const k = p.modelo || p.id; // cada roupa no seu cartão, mesmo com nome igual ao de outra
       if (!mapa.has(k)) mapa.set(k, { nome: p.nome, itens: [] });
       mapa.get(k).itens.push({ p, i });
     });
@@ -348,7 +348,7 @@ Telas.produtos = (() => {
     if (b.dataset.acao === 'ficha') ficha(p);
     if (b.dataset.acao === 'avisar') {
       // O modelo inteiro (todos os tamanhos e cores com estoque), não só esta variação.
-      const mesmo = todos.filter((x) => x.nome === p.nome && (x.referencia || '') === (p.referencia || '') && x.estoque > 0);
+      const mesmo = todos.filter((x) => x.modelo === p.modelo && x.estoque > 0);
       Interessadas.abrir((mesmo.length ? mesmo : [p]).map((x) => x.id));
     }
     if (b.dataset.acao === 'etiquetas-modelo') {
@@ -395,7 +395,7 @@ Telas.produtos = (() => {
       p = { nome: b.nome, referencia: b.referencia, categoria: b.categoria, marca: b.marca,
         preco_custo: b.preco_custo, preco_venda: b.preco_venda, preco_anterior: b.preco_anterior, estoque_minimo: b.estoque_minimo };
       try {
-        const g = await api(`/api/produtos/grade?nome=${encodeURIComponent(b.nome)}${b.referencia ? `&referencia=${encodeURIComponent(b.referencia)}` : ''}`);
+        const g = await api(`/api/produtos/grade?modelo=${b.modelo}`);
         tamIniciais = g.tamanhos.filter((t) => t !== '—');
         corIniciais = g.cores.filter((c) => c !== '—');
         existentes = new Set(Object.keys(g.celulas).map((k) => {
@@ -409,7 +409,7 @@ Telas.produtos = (() => {
       const b = opcoes.modelo;
       p = { nome: b.nome, categoria: b.categoria, marca: b.marca, preco_custo: b.preco_custo, preco_venda: b.preco_venda, estoque_minimo: b.estoque_minimo };
       try {
-        const g = await api(`/api/produtos/grade?nome=${encodeURIComponent(b.nome)}${b.referencia ? `&referencia=${encodeURIComponent(b.referencia)}` : ''}`);
+        const g = await api(`/api/produtos/grade?modelo=${b.modelo}`);
         tamIniciais = g.tamanhos.filter((t) => t !== '—');
       } catch { /* sem grade */ }
     }
@@ -881,7 +881,7 @@ Telas.produtos = (() => {
           });
           let ids = [p.id];
           if (foto !== undefined && corpo.querySelector('#foto-cor')?.checked) {
-            const g = await api(`/api/produtos/grade?nome=${encodeURIComponent(base.nome)}${base.referencia ? `&referencia=${encodeURIComponent(base.referencia)}` : ''}`);
+            const g = await api(`/api/produtos/grade?modelo=${p.modelo}`);
             const cor = d.cor || '—';
             ids = [...new Set([p.id, ...Object.entries(g.celulas).filter(([k]) => k.startsWith(cor + '|')).flatMap(([, c]) => c.ids)])];
           }
@@ -894,7 +894,8 @@ Telas.produtos = (() => {
           if (!variantes.length) {
             return aviso(opcoes.base && !todas.length ? 'Escolha pelo menos um tamanho ou cor novo.' : 'Coloque a quantidade de pelo menos uma combinação (ou marque "cadastrar com quantidade 0").', 'erro');
           }
-          const criados = await api('/api/produtos/grade', { metodo: 'POST', corpo: { ...base, variantes } });
+          // Mais tamanhos/cores de uma roupa: entram no modelo dela. Senão é uma roupa nova, com modelo próprio.
+          const criados = await api('/api/produtos/grade', { metodo: 'POST', corpo: { ...base, variantes, ...(opcoes.base ? { modelo: opcoes.base.modelo } : {}) } });
           await salvarFoto(criados.map((x) => x.id));
           aviso(criados.length > 1 ? `${criados.length} produtos criados.` : 'Produto criado.');
           // Lembra os tamanhos desta categoria para os próximos cadastros.
@@ -1097,11 +1098,11 @@ Telas.produtos = (() => {
   /** Grade visual: tamanhos nas colunas, cores nas linhas, estoque em cada célula. */
   /** Ficha do modelo: foto grande, grade colorida, vendas do mês, há quanto tempo está na loja e o lucro por peça. */
   async function ficha(p) {
-    const q = `nome=${encodeURIComponent(p.nome)}${p.referencia ? `&referencia=${encodeURIComponent(p.referencia)}` : ''}`;
+    const q = `modelo=${p.modelo}`;
     let f;
     let g;
     try { [f, g] = await Promise.all([api(`/api/produtos/ficha?${q}`), api(`/api/produtos/grade?${q}`)]); } catch (e) { return erro(e); }
-    const doModelo = todos.filter((x) => x.nome === p.nome && (x.referencia || '') === (p.referencia || ''));
+    const doModelo = todos.filter((x) => x.modelo === p.modelo);
     const vars = doModelo.length ? doModelo : [p];
     const p0 = vars.find((x) => x.foto_versao) || p;
     const admin = U.sessao.ehAdmin();
@@ -1148,10 +1149,13 @@ Telas.produtos = (() => {
         <button class="btn so-admin" id="pf-video" title="Vídeo curto da peça vestida: aparece no site junto com as fotos">${Icone('camera')} ${vars.some((x) => x.video_versao) ? 'Vídeo ✓' : 'Vídeo'}</button>
         <button class="btn so-admin" id="pf-360" title="Fotos em volta do manequim: no site a cliente gira a roupa com o dedo">${Icone('atualizar')} ${vars.some((x) => x.foto360_n > 1) ? 'Giro 360° ✓' : 'Giro 360°'}</button>
         <button class="btn so-admin" id="pf-grade">${Icone('grade')} Estoque por tamanho</button>
+        ${vars.length > 1 ? `<button class="btn btn-fantasma so-admin" id="pf-separar" title="Tem outra roupa com o mesmo nome misturada aqui? Separe as peças dela">${Icone('tesoura')} Separar outra roupa</button>` : ''}
         <button class="btn btn-primario so-admin" id="pf-editar">${Icone('lapis')} Editar</button>
       </div>`, { largura: '900px', classe: 'modal-ficha-produto' });
     corpo.querySelector('#pf-editar').onclick = () => formulario(p);
     corpo.querySelector('#pf-grade').onclick = () => grade(p);
+    const bSep = corpo.querySelector('#pf-separar');
+    if (bSep) bSep.onclick = () => separar(vars);
     corpo.querySelector('#pf-mais').onclick = () => FotosExtras.abrir(vars.find((x) => x.extras_n > 0) || p0, { aoSalvar: () => carregar().catch(() => {}) });
     corpo.querySelector('#pf-video').onclick = () => VideoPeca.abrir(vars.find((x) => x.video_versao) || p0, { aoSalvar: () => carregar().catch(() => {}) });
     corpo.querySelector('#pf-360').onclick = () => Foto360.abrir(vars.find((x) => x.foto360_n > 1) || p0, { aoSalvar: () => carregar().catch(() => {}) });
@@ -1175,10 +1179,42 @@ Telas.produtos = (() => {
     };
   }
 
+  /**
+   * Duas roupas diferentes com o mesmo nome ficaram juntas (cadastros antigos): escolhe as peças da outra roupa
+   * e elas viram um modelo só delas, com a ficha e a foto delas.
+   */
+  function separar(vars) {
+    const ordem = [...vars].sort((a, b) => (a.cor || '').localeCompare(b.cor || '') || pesoTam(a.tamanho) - pesoTam(b.tamanho));
+    const corpo = abrirModal(`Separar outra roupa — ${vars[0].nome}`, `
+      <p class="dica">Marque as peças que são de <b>outra roupa</b> (com o mesmo nome). Elas vão para um cartão só delas,
+        com a foto e a ficha delas. Nada muda no estoque, nas vendas nem nos códigos de barras.</p>
+      <div class="sep-lista">${ordem.map((x) => `<label class="sep-item"><input type="checkbox" data-id="${x.id}">
+        ${U.miniatura(x, 'sep-foto')}<span><b>${esc([x.tamanho && `Tam ${x.tamanho}`, x.cor].filter(Boolean).join(' · ') || 'Sem tamanho/cor')}</b>
+        <small>${brl(x.preco_venda)} · ${x.estoque} peça(s) · <code>${esc(x.codigo)}</code>${x.categoria ? ` · ${esc(x.categoria)}` : ''}</small></span></label>`).join('')}</div>
+      <div class="acoes"><button type="button" class="btn" data-fechar>Cancelar</button>
+        <button type="button" class="btn btn-primario" id="sep-ok" disabled>${Icone('tesoura')} Separar</button></div>`, { largura: '620px' });
+    const ok = corpo.querySelector('#sep-ok');
+    const marcados = () => [...corpo.querySelectorAll('[data-id]:checked')].map((c) => Number(c.dataset.id));
+    corpo.querySelector('.sep-lista').onchange = () => {
+      const n = marcados().length;
+      ok.disabled = !n || n === vars.length;
+      ok.innerHTML = n === vars.length ? 'Deixe pelo menos uma peça aqui' : `${Icone('tesoura')} Separar ${n || ''} peça${n === 1 ? '' : 's'}`;
+    };
+    corpo.querySelector('[data-fechar]').onclick = fecharModal;
+    ok.onclick = async () => {
+      try {
+        await api('/api/produtos/separar', { metodo: 'POST', corpo: { ids: marcados() } });
+        fecharModal();
+        aviso('Pronto: agora são duas roupas, cada uma no seu cartão.');
+        carregar();
+      } catch (e) { erro(e); }
+    };
+  }
+
   async function grade(p) {
     let g;
     try {
-      g = await api(`/api/produtos/grade?nome=${encodeURIComponent(p.nome)}${p.referencia ? `&referencia=${encodeURIComponent(p.referencia)}` : ''}`);
+      g = await api(`/api/produtos/grade?modelo=${p.modelo}`);
     } catch (e) { return erro(e); }
     const totCor = (cor) => g.tamanhos.reduce((a, t) => a + (g.celulas[`${cor}|${t}`]?.estoque || 0), 0);
     const totTam = (t) => g.cores.reduce((a, cor) => a + (g.celulas[`${cor}|${t}`]?.estoque || 0), 0);
@@ -1204,7 +1240,7 @@ Telas.produtos = (() => {
         <button type="button" class="btn" id="grade-add">+ Adicionar tamanhos ou cores</button></div>`, { largura: '720px' });
     corpo.querySelector('#grade-add').onclick = () => formulario(null, { base: p });
     if (U.sessao.ehAdmin()) {
-      api(`/api/produtos/vazias?nome=${encodeURIComponent(p.nome)}${p.referencia ? `&referencia=${encodeURIComponent(p.referencia)}` : ''}`).then((vs) => {
+      api(`/api/produtos/vazias?modelo=${p.modelo}`).then((vs) => {
         const b = corpo.querySelector('#grade-vazias');
         if (!vs.length || !b) return;
         b.hidden = false;

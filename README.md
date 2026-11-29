@@ -22,6 +22,13 @@ Roda em um computador da loja, sem internet, e é usado pelo navegador.
   campos, tabelas, menu e barras de rolagem), cores das formas de pagamento iguais em todo o sistema e sem
   emojis nos textos do sistema.
 
+- **Cada roupa no seu cadastro, mesmo com nome igual**: antes, duas roupas diferentes com o mesmo nome se
+  misturavam (aparecia a foto de uma e, ao clicar, a ficha da outra). Agora cada roupa tem o seu número de modelo:
+  os tamanhos e cores cadastrados juntos (ou em **Adicionar tamanhos ou cores**) ficam na mesma roupa, e um
+  cadastro novo é sempre uma roupa à parte, com a sua foto, ficha, grade, selos, relatórios e página no site.
+  Nos cadastros antigos, o sistema já separa o que é claramente outra roupa (outra categoria, ou o mesmo tamanho e
+  cor repetido); se ainda ficar alguma misturada, na ficha da peça tem **Separar outra roupa**.
+
 - **Etiqueta com tamanho e cor um pouco maiores**: o desenho da etiqueta é o mesmo; só a linha de tamanho e cor
   ("TAM M - VINHO - REF ...") ficou com a letra um pouco maior, na impressora térmica, na impressão pelo navegador e
   no editor de etiqueta.
