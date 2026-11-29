@@ -197,8 +197,8 @@ const Impressao = (() => {
       const c = EtiquetaLayout.canvas(EtiquetaLayout.ler(cfg), p, cfg, 16);
       return `<div class="etq etq-img"><img src="${c.toDataURL('image/png')}" alt=""></div>`;
     }
-    const detalhes = [p.tamanho && `Tam ${p.tamanho}`, p.cor, p.referencia && `Ref ${p.referencia}`]
-      .filter(Boolean).join(' · ');
+    // Tamanho e cor em destaque; a referência vai menor, embaixo.
+    const tamCor = [p.tamanho && `Tam ${p.tamanho}`, p.cor].filter(Boolean).join(' · ');
     const modelo = cfg.etiqueta_modelo || 'padrao';
     const loja = cfg.etiqueta_mostrar_loja !== '1' || modelo === 'simples' ? ''
       : cfg.etiqueta_logo === '1' ? `<div class="loja-logo"><img src="${location.origin}/img/logo-etiqueta.png" alt="${esc(cfg.loja_nome || 'Clara Styllus')}"></div>`
@@ -218,7 +218,8 @@ const Impressao = (() => {
     : cfg.etiqueta_logo === '1' ? `<div class="loja-logo"><img src="${location.origin}/img/logo-etiqueta.png" alt="${esc(cfg.loja_nome || 'Clara Styllus')}"></div>`
       : `<div class="loja">${esc(cfg.loja_nome || 'Clara Styllus')}</div>`}
       <div class="nome">${esc(p.nome)}</div>
-      ${detalhes ? `<div class="det">${esc(detalhes)}</div>` : ''}
+      ${tamCor ? `<div class="det">${esc(tamCor)}</div>` : ''}
+      ${p.referencia ? `<div class="ref">Ref ${esc(p.referencia)}</div>` : ''}
       ${cfg.etiqueta_mostrar_preco !== '1' ? ''
     : modelo === 'parcelado' ? (() => {
       const aPartir = Number(cfg.juros_a_partir) || 0;
@@ -253,7 +254,9 @@ const Impressao = (() => {
       .loja-logo img { height: 100%; width: auto; max-width: 100%; display: block; }
       .nome { font-size: ${Math.max(6, h * 0.2)}pt; font-weight: bold; line-height: 1.1;
               max-height: 2.2em; overflow: hidden; width: 100%; }
-      .det { font-size: ${Math.max(5, h * 0.17)}pt; line-height: 1.15; }
+      .det { font-size: ${Math.max(7, h * 0.26)}pt; font-weight: bold; line-height: 1.15; white-space: nowrap; overflow: hidden; max-width: 100%; }
+      .ref { font-size: ${Math.max(5, h * 0.14)}pt; line-height: 1.1; }
+      .modelo-preco .det, .modelo-parcelado .det { font-size: ${Math.max(6, h * 0.22)}pt; }
       .etq-img { padding: 0; }
       .etq-img img { width: 100%; height: 100%; display: block; }
       .preco { font-size: ${Math.max(8, h * 0.36)}pt; font-weight: bold; line-height: 1.1; }

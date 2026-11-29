@@ -50,7 +50,9 @@ function medidas(cfg) {
 
 /** Linhas de conteúdo de uma etiqueta, com altura proporcional. */
 function conteudo(p, cfg, m) {
-  const det = [p.tamanho && `TAM ${p.tamanho}`, p.cor, p.referencia && `REF ${p.referencia}`].filter(Boolean).join(' - ');
+  // Tamanho e cor em destaque (é o que a cliente procura na arara); a referência vai menor, embaixo.
+  const tamCor = [p.tamanho && `TAM ${p.tamanho}`, p.cor].filter(Boolean).join(' - ');
+  const ref = p.referencia ? `REF ${p.referencia}` : '';
   const h = m.altura - 2 * m.margem;
   const linhas = [];
   // Modelos: padrão (loja, nome, detalhes, preço), preço em destaque e simples (sem o nome da loja).
@@ -73,7 +75,8 @@ function conteudo(p, cfg, m) {
     }));
   }
   linhas.push({ texto: p.nome, alt: (destaque ? 0.09 : 0.11) * h });
-  if (det) linhas.push({ texto: det, alt: (destaque ? 0.075 : 0.085) * h });
+  if (tamCor) linhas.push({ texto: tamCor, alt: (destaque ? 0.11 : modelo === 'parcelado' ? 0.105 : 0.13) * h });
+  if (ref) linhas.push({ texto: ref, alt: 0.065 * h });
   if (cfg.etiqueta_mostrar_preco === '1' && modelo === 'parcelado' && parcelasEtiqueta(cfg) >= 2) {
     // Parcelado: preço à vista menor e "3X DE R$ 86,64" em destaque (sem juros).
     const n = parcelasEtiqueta(cfg);
