@@ -20,7 +20,7 @@ const EtiquetaLayout = (() => {
   };
   // Campos que podem ir na etiqueta: {chave} no texto vira o dado da peça.
   const CAMPOS = [
-    ['nome', 'Nome da peça'], ['tamanho', 'Tamanho'], ['cor', 'Cor'], ['tamcor', 'Tam · cor'], ['detalhes', 'Tam · cor · ref'],
+    ['nome', 'Nome da peça'], ['tamanho', 'Tamanho'], ['cor', 'Cor'], ['detalhes', 'Tam · cor · ref'],
     ['preco', 'Preço'], ['preco_de', 'Preço "De" (liquidação)'], ['parcelas', 'Nº de parcelas'], ['parcela', 'Valor da parcela'],
     ['ref', 'Referência'], ['categoria', 'Categoria'], ['codigo', 'Código'], ['loja', 'Nome da loja'],
   ];
@@ -48,7 +48,6 @@ const EtiquetaLayout = (() => {
       loja: cfg.loja_nome || 'Clara Styllus',
       nome: p.nome || '', tamanho: p.tamanho || '', cor: p.cor || '', ref: p.referencia || '', categoria: p.categoria || '',
       detalhes: [p.tamanho && `Tam ${p.tamanho}`, p.cor, p.referencia && `Ref ${p.referencia}`].filter(Boolean).join(' · '),
-      tamcor: [p.tamanho && `Tam ${p.tamanho}`, p.cor].filter(Boolean).join(' · '),
       preco: brl(p.preco_venda), preco_de: liq ? brl(p.preco_anterior) : '',
       parcelas: n >= 2 ? String(n) : '', parcela: n >= 2 ? brl(Math.ceil((Number(p.preco_venda) || 0) / n)) : '',
       codigo: String(p.codigo || ''),
@@ -83,25 +82,24 @@ const EtiquetaLayout = (() => {
     const logo = { id: novoId(), tipo: 'imagem', src: 'logo', x: (W - 17) / 2, y: 1.2 * sy, w: 17, h: 4.6 * sy };
     const barras = (y) => ({ id: novoId(), tipo: 'barras', x: m + 1, y: y * sy, w: larg - 2, h: H - y * sy - 1.2, numero: true });
     const els = [logo, t('{nome}', 6.2, 3.6, 8.5, { negrito: true })];
-    // Tamanho e cor em destaque (em negrito), logo abaixo do nome.
     if (nome === 'preco') {
-      els.push(t('{tamcor}', 9.6, 3.4, 8.5, { negrito: true }));
-      els.push(t('{preco}', 13, 7, 19, { negrito: true, quando: 'normal' }));
-      els.push(t('De {preco_de}', 13, 2.8, 6.5, { riscado: true, quando: 'liquidacao' }));
-      els.push(t('Por {preco}', 15.6, 4.6, 14, { negrito: true, quando: 'liquidacao' }));
-      els.push(barras(20.6));
+      els.push(t('{detalhes}', 9.6, 2.6, 7.2));
+      els.push(t('{preco}', 12.2, 7.5, 20, { negrito: true, quando: 'normal' }));
+      els.push(t('De {preco_de}', 12, 2.8, 6.5, { riscado: true, quando: 'liquidacao' }));
+      els.push(t('Por {preco}', 14.6, 5, 15, { negrito: true, quando: 'liquidacao' }));
+      els.push(barras(20.2));
     } else if (nome === 'parcelado') {
-      els.push(t('{tamcor}', 9.6, 3.2, 8, { negrito: true }));
-      els.push(t('{preco}', 12.8, 3, 7.5, { negrito: true }));
-      els.push(t('{parcelas}x de {parcela}', 15.6, 4.2, 12, { negrito: true, quando: 'parcelado' }));
-      els.push(t('sem juros no cartão', 19.6, 2.1, 5.2, { maiusculas: true, quando: 'parcelado' }));
-      els.push(barras(21.9));
+      els.push(t('{detalhes}', 9.6, 2.6, 7.2));
+      els.push(t('{preco}', 12, 3.2, 8, { negrito: true }));
+      els.push(t('{parcelas}x de {parcela}', 15, 4.4, 12.5, { negrito: true, quando: 'parcelado' }));
+      els.push(t('sem juros no cartão', 19.2, 2.2, 5.5, { maiusculas: true, quando: 'parcelado' }));
+      els.push(barras(21.6));
     } else {
-      els.push(t('{tamcor}', 9.8, 3.6, 9, { negrito: true }));
-      els.push(t('{preco}', 13.4, 5.6, 15, { negrito: true, quando: 'normal' }));
-      els.push(t('De {preco_de}', 13.2, 2.6, 6.2, { riscado: true, quando: 'liquidacao' }));
-      els.push(t('Por {preco}', 15.6, 3.8, 12.5, { negrito: true, quando: 'liquidacao' }));
-      els.push(barras(19.8));
+      els.push(t('{detalhes}', 9.8, 2.8, 7.8));
+      els.push(t('{preco}', 12.6, 6, 16, { negrito: true, quando: 'normal' }));
+      els.push(t('De {preco_de}', 12.4, 2.8, 6.5, { riscado: true, quando: 'liquidacao' }));
+      els.push(t('Por {preco}', 15, 4, 13, { negrito: true, quando: 'liquidacao' }));
+      els.push(barras(19.4));
     }
     return { v: 1, elementos: els };
   }
@@ -113,17 +111,10 @@ const EtiquetaLayout = (() => {
       if (l && Array.isArray(l.elementos)) {
         // Etiquetas feitas antes: "sem juros" passou a ser "sem juros no cartão".
         for (const e of l.elementos) if (e.tipo === 'texto' && /^\s*sem juros\s*$/i.test(e.texto || '')) e.texto = 'sem juros no cartão';
-        // Etiquetas feitas antes: tamanho e cor passaram a ir em destaque (maiores e em negrito), sem a referência.
-        // O texto nunca passa da caixa dele, então aumentar não encosta nas outras partes da etiqueta.
-        if (!l.tamcor) {
-          for (const e of l.elementos) {
-            if (e.tipo === 'texto' && String(e.texto || '').trim() === '{detalhes}') {
-              e.texto = '{tamcor}';
-              e.negrito = true;
-              e.tam = Math.round((Number(e.tam) || 6.5) * 1.4 * 10) / 10;
-            }
-          }
-          l.tamcor = 1;
+        // Tamanho e cor um pouco maiores (só a letra; o desenho e as posições continuam iguais).
+        if (!l.detalhesMaior) {
+          for (const e of l.elementos) if (e.tipo === 'texto' && String(e.texto || '').trim() === '{detalhes}') e.tam = Math.round((Number(e.tam) || 6.5) * 1.2 * 10) / 10;
+          l.detalhesMaior = 1;
         }
         return l;
       }

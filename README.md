@@ -22,10 +22,9 @@ Roda em um computador da loja, sem internet, e é usado pelo navegador.
   campos, tabelas, menu e barras de rolagem), cores das formas de pagamento iguais em todo o sistema e sem
   emojis nos textos do sistema.
 
-- **Etiqueta com tamanho e cor maiores**: na etiqueta, o tamanho e a cor da peça ("TAM M - VINHO") ficam cerca de
-  50% maiores, numa linha só deles; a referência vai embaixo, menor. Vale para a impressora térmica, para a
-  impressão pelo navegador e para o editor de etiqueta (inclusive etiquetas já desenhadas nele, onde a linha
-  "Tam · cor · ref" vira "Tam · cor" maior e em negrito, sem sair da caixa).
+- **Etiqueta com tamanho e cor um pouco maiores**: o desenho da etiqueta é o mesmo; só a linha de tamanho e cor
+  ("TAM M - VINHO - REF ...") ficou com a letra um pouco maior, na impressora térmica, na impressão pelo navegador e
+  no editor de etiqueta.
 
 - **Vitrine do site mais completa**:
   - **Filtros**: tamanho, cor, faixa de preço e ordem (menor preço, maior preço, novidades), num botão
