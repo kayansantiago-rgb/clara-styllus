@@ -19,8 +19,9 @@
   --serif: 'Playfair Display', Georgia, serif; --sans: 'Inter', system-ui, 'Segoe UI', Roboto, sans-serif;
 }
 * { box-sizing: border-box; }
-html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; }
-body { margin: 0; font-family: var(--sans); color: var(--texto); background: var(--creme); overflow-x: hidden; }
+html { scroll-behavior: smooth; -webkit-text-size-adjust: 100%; overflow-x: clip; }
+/* A faixa inclinada e a sacola escondida passam da largura da tela: corta sem criar rolagem para o lado. */
+body { margin: 0; font-family: var(--sans); color: var(--texto); background: var(--creme); overflow-x: hidden; overflow-x: clip; max-width: 100%; }
 img { display: block; max-width: 100%; }
 button { font: inherit; color: inherit; cursor: pointer; }
 a { color: inherit; }
@@ -134,7 +135,7 @@ main { position: relative; z-index: 2; background: var(--creme); }
 .selo.ultima { background: var(--ouro); color: var(--vinho); }
 .selo.top { background: var(--vinho); color: var(--ouro-claro); }
 .peca-txt { padding: 14px 64px 16px 16px; }
-.peca-cat { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ouro); }
+.peca-cat { font-size: 11px; font-weight: 700; letter-spacing: 1.5px; text-transform: uppercase; color: var(--ouro); color: color-mix(in srgb, var(--ouro) 58%, #000); }
 .peca-txt h3 { margin: 4px 0 8px; font-size: 16px; font-weight: 650; line-height: 1.3; }
 .tams { display: flex; flex-wrap: wrap; gap: 5px; margin-bottom: 10px; }
 .tams i { font-style: normal; font-size: 11.5px; font-weight: 700; padding: 3px 8px; border-radius: 8px; background: #f4eef0; }
@@ -142,6 +143,43 @@ main { position: relative; z-index: 2; background: var(--creme); }
 .preco s { color: var(--suave); font-size: 13px; }
 .preco b { font-size: 20px; font-weight: 800; color: var(--rosa-escuro); }
 .preco small { width: 100%; font-size: 12px; color: var(--suave); }
+.preco .pix { width: 100%; display: inline-flex; align-items: center; gap: 6px; font-size: 13px; font-weight: 700; color: #138a5e; }
+.preco .pix svg { width: 14px; height: 14px; flex: none; }
+.preco .pix em { font-style: normal; font-weight: 600; color: var(--suave); white-space: nowrap; }
+@media (max-width: 560px) { .preco .pix { font-size: 12px; gap: 4px; } .preco .pix svg { width: 12px; height: 12px; } .grade .pix-din { display: none; } }
+/* Formas de pagamento (peça e sacola) */
+.pagamentos { display: flex; flex-wrap: wrap; gap: 7px; margin: 4px 0 2px; }
+.pagamentos span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 11px; border-radius: 999px; background: #fff; border: 1.5px solid var(--borda); font-size: 12.5px; font-weight: 700; color: var(--texto); }
+.pagamentos svg { width: 16px; height: 16px; flex: none; }
+.pagamentos .pg-pix { color: #138a5e; border-color: rgba(50,188,173,.45); background: #effaf6; }
+.pagamentos .pg-pix svg { color: #32bcad; }
+.pagamentos .pg-din svg { color: #2f8f4e; }
+.pagamentos .pg-cartao svg { color: var(--rosa); }
+.gaveta-pix { display: flex; justify-content: space-between; align-items: center; margin-top: -6px; font-size: 13.5px; font-weight: 700; color: #138a5e; }
+.gaveta-pix b { font-size: 16px; }
+/* Cartão "Formas de pagamento" com o valor em cada forma */
+.pg-cartao-box { background: #fff; border: 1px solid var(--borda); border-radius: 18px; padding: 6px 14px; box-shadow: 0 14px 30px -24px rgba(43,29,34,.5); }
+.pg-cartao-box h5 { margin: 8px 0 2px; font-size: 11px; letter-spacing: 1.4px; text-transform: uppercase; color: var(--suave); }
+.pg-linha { display: grid; grid-template-columns: 34px 1fr auto; align-items: center; gap: 10px; padding: 9px 0; border-top: 1px dashed var(--borda); }
+.pg-cartao-box h5 + .pg-linha { border-top: 0; }
+.pg-linha i { width: 34px; height: 34px; border-radius: 11px; display: grid; place-items: center; background: var(--rosa-claro); color: var(--rosa-escuro); }
+.pg-linha i svg { width: 18px; height: 18px; }
+.pg-linha.pix i { background: #e8f8f3; color: #1d9b83; }
+.pg-linha.din i { background: #edf7ef; color: #2f8f4e; }
+.pg-linha span { font-size: 13.5px; font-weight: 700; line-height: 1.2; }
+.pg-linha span small { display: block; font-weight: 500; font-size: 11.5px; color: var(--suave); }
+.pg-linha b { font-size: 15px; white-space: nowrap; }
+.pg-linha.pix b, .pg-linha.din b { color: #138a5e; }
+.pg-linha em { font-style: normal; font-size: 10.5px; font-weight: 800; color: #fff; background: #1d9b83; border-radius: 999px; padding: 2px 7px; margin-left: 4px; vertical-align: 2px; }
+/* Faixa de benefícios */
+.beneficios { position: relative; z-index: 1; display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; max-width: 1180px; margin: 34px auto 0; padding: 0 22px; }
+.beneficio { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-radius: 20px; background: #fff; border: 1px solid var(--borda); box-shadow: 0 12px 30px -22px rgba(43,29,34,.45); }
+.beneficio i { width: 42px; height: 42px; flex: none; border-radius: 14px; display: grid; place-items: center; background: var(--rosa-claro); color: var(--rosa-escuro); }
+.beneficio i svg { width: 22px; height: 22px; }
+.beneficio.pix i { background: #e8f8f3; color: #1d9b83; }
+.beneficio b { display: block; font-size: 14.5px; color: var(--texto); }
+.beneficio small { display: block; font-size: 12.5px; color: var(--suave); line-height: 1.35; }
+@media (max-width: 860px) { .beneficios { grid-template-columns: repeat(2, 1fr); gap: 10px; margin-top: 26px; padding: 0 14px; } .beneficio { padding: 12px; gap: 10px; border-radius: 16px; } .beneficio i { width: 36px; height: 36px; border-radius: 12px; } .beneficio b { font-size: 13px; } .beneficio small { font-size: 11.5px; } }
 .bt-add { position: absolute; right: 12px; bottom: 12px; width: 46px; height: 46px; border-radius: 50%; border: 0; background: var(--vinho); color: #fff; display: grid; place-items: center;
   box-shadow: 0 10px 20px -8px rgba(43,29,34,.7); transition: transform .2s, background .2s; }
 .bt-add:hover { background: var(--rosa); transform: scale(1.08); }
@@ -179,6 +217,38 @@ main { position: relative; z-index: 2; background: var(--creme); }
 .fechar { position: absolute; right: 14px; top: 14px; z-index: 3; width: 42px; height: 42px; border-radius: 50%; border: 0; background: rgba(255,255,255,.9); display: grid; place-items: center; box-shadow: 0 6px 16px rgba(0,0,0,.18); }
 .fechar svg { width: 18px; height: 18px; }
 .aviso-escolha { color: #b3372c; font-size: 13px; font-weight: 600; }
+.prov-txt .preco .pix, .prov-txt .preco small { display: none; }
+.prov-txt .preco-pix-g { display: flex; align-items: center; gap: 6px; margin-top: -6px; font-size: 14.5px; font-weight: 800; color: #138a5e; }
+.prov-txt .preco-pix-g svg { width: 16px; height: 16px; }
+.prov-txt .preco-pix-g em { font-style: normal; font-weight: 600; color: var(--suave); }
+.h4-tam b { color: var(--vinho); letter-spacing: 0; text-transform: none; font-size: 13px; margin: 0 auto 0 -4px; }
+#esc-tam button { min-width: 50px; height: 50px; padding: 0 12px; border-radius: 16px; font-size: 15px; }
+.prov-acoes { position: sticky; bottom: 0; z-index: 4; margin: 6px -30px -28px; padding: 14px 30px 18px; background: var(--creme); box-shadow: 0 -14px 24px -16px rgba(43,29,34,.35); border-top: 1px solid var(--borda); }
+.prov-acoes { flex-wrap: nowrap !important; align-items: center; }
+.prov-acoes .bt-fav-g, .prov-acoes .bt-sacola-g { flex: 0 0 52px !important; width: 52px; height: 52px; border-radius: 16px; }
+.bt-sacola-g { position: relative; display: grid; place-items: center; padding: 0; border: 1.5px solid var(--borda); background: #fff; color: var(--vinho); transition: transform .15s, border-color .15s; }
+.bt-sacola-g:hover { border-color: var(--vinho); transform: translateY(-1px); }
+.bt-sacola-g svg { width: 22px !important; height: 22px !important; }
+.bt-sacola-g b { position: absolute; right: 7px; bottom: 6px; width: 17px; height: 17px; border-radius: 50%; background: var(--vinho); color: #fff; font-size: 13px; line-height: 17px; text-align: center; }
+.prov-acoes .bt-fav-g { border-radius: 16px; }
+.provador .prov-acoes .bt-reservar { flex: 1 1 auto !important; order: 0 !important; height: 52px; padding: 0 18px; border-radius: 16px; justify-content: center; gap: 9px; font-size: 15.5px; white-space: nowrap;
+  background: var(--vinho); color: #fff; box-shadow: 0 14px 28px -14px rgba(43,29,34,.8); }
+.provador .prov-acoes .bt-reservar:hover { box-shadow: 0 18px 32px -14px rgba(43,29,34,.9); }
+.provador .prov-acoes .bt-reservar svg { width: 19px; height: 19px; color: var(--ouro-claro); }
+/* Temas de época: o botão principal da peça segue as cores do tema, sempre com letra legível. */
+body[data-tema=black_friday] .provador .prov-acoes .bt-reservar { background: var(--ouro); color: #000; box-shadow: 0 14px 28px -14px rgba(255,204,0,.75); }
+body[data-tema=black_friday] .provador .prov-acoes .bt-reservar svg { color: #000; }
+body[data-tema=black_friday] .bt-sacola-g b { background: #000; color: var(--ouro); }
+.prov-retira { display: flex; align-items: center; gap: 7px; font-size: 12.5px; color: var(--suave); margin-top: -2px; }
+.prov-retira svg { width: 14px; height: 14px; }
+@media (max-width: 860px) {
+  .cortina { padding: 0; place-items: end center; }
+  .provador { width: 100%; max-height: 94svh; border-radius: 26px 26px 0 0; transform: translateY(60px); box-shadow: 0 -20px 60px -20px rgba(0,0,0,.5); }
+  .prov-fotos { aspect-ratio: 4 / 5 !important; max-height: 62svh; width: 100%; }
+  .prov-txt { padding: 20px 18px 0; gap: 12px; }
+  .prov-txt h2 { font-size: 28px; }
+  .prov-acoes { margin: 4px -18px 0; padding: 12px 18px calc(14px + env(safe-area-inset-bottom)); }
+}
 
 /* Sacola */
 .gaveta { position: fixed; top: 0; right: 0; bottom: 0; z-index: 70; width: min(420px, 100%); background: var(--creme); box-shadow: -30px 0 60px rgba(0,0,0,.25); display: flex; flex-direction: column;
@@ -206,6 +276,17 @@ main { position: relative; z-index: 2; background: var(--creme); }
 .form-pedido input, .form-pedido textarea { font: inherit; font-size: 16px; font-weight: 500; color: var(--texto); padding: 13px 14px; border-radius: 14px; border: 1.5px solid var(--borda); background: #fff; outline: none; resize: none; }
 .form-pedido input:focus, .form-pedido textarea:focus { border-color: var(--rosa); box-shadow: 0 0 0 4px rgba(149,89,104,.14); }
 .form-pedido .erro { color: #b3372c; font-size: 13px; font-weight: 600; }
+.foto-cliente { display: flex; align-items: center; gap: 14px; padding: 12px; border-radius: 16px; border: 1.5px dashed var(--borda); background: #fff; }
+.form-pedido label.foto-cliente-bola { flex: none; width: 66px; height: 66px; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: var(--rosa-claro); color: var(--rosa-escuro); cursor: pointer; }
+.foto-cliente-bola svg { width: 28px; height: 28px; }
+.foto-cliente-bola img { width: 100%; height: 100%; object-fit: cover; }
+.foto-cliente b { display: block; font-size: 14px; color: var(--texto); }
+.foto-cliente b small { font-weight: 500; color: var(--suave); }
+.foto-cliente span { display: block; font-size: 12px; color: var(--suave); margin: 2px 0 6px; }
+.form-pedido label.foto-cliente-bt, .foto-cliente-tirar { display: inline-block; font-size: 13px; font-weight: 700; color: var(--vinho); text-decoration: underline; cursor: pointer; background: none; border: 0; padding: 0; }
+.foto-cliente-tirar { color: var(--suave); margin-left: 10px; }
+.form-pedido label.consente { flex-direction: row; align-items: flex-start; gap: 10px; font-weight: 500; font-size: 12.5px; line-height: 1.4; }
+.form-pedido label.consente input { width: 20px; height: 20px; padding: 0; margin: 1px 0 0; flex: none; accent-color: var(--vinho); }
 .bt-pedido { display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 999px; padding: 16px; font-weight: 800; font-size: 16px; color: var(--vinho);
   background: linear-gradient(135deg, var(--ouro-claro), var(--ouro)); box-shadow: 0 14px 30px -12px rgba(212,162,74,.8); }
 .bt-pedido[disabled] { opacity: .6; }
@@ -539,6 +620,8 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
 
 <div class="faixa" aria-hidden="true"><div id="faixa"></div></div>
 
+<section class="beneficios" id="beneficios" aria-label="Formas de pagamento e reserva"></section>
+
 <main id="vitrine">
   <section class="chegou" id="chegou" hidden>
     <div class="chegou-cab">
@@ -617,6 +700,29 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
   const OK = 'onload="this.classList.add(\'ok\')" onerror="this.classList.add(\'ok\')"';
   const ICONE_LINK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"/><path d="m16 6-4-4-4 4"/><path d="M12 2v13"/></svg>';
   const ICONE_GIRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 4 0 1 1-6-3.8"/><path d="m13 6 3 2.2L13.6 11"/></svg>';
+  // Formas de pagamento e benefícios
+  const ICONE_PIX = '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M17.6 17.3a2.9 2.9 0 0 1-2.1-.9l-3-3a.6.6 0 0 0-.8 0l-3 3a2.9 2.9 0 0 1-2.1.9H6l3.8 3.8a3 3 0 0 0 4.3 0l3.9-3.8h-.4ZM6.6 6.7a2.9 2.9 0 0 1 2.1.9l3 3c.2.2.6.2.8 0l3-3a2.9 2.9 0 0 1 2.1-.9h.4l-3.9-3.8a3 3 0 0 0-4.3 0L6 6.7h.6Z"/><path d="m21.1 9.9-2.3-2.3h-1.2c-.5 0-1 .2-1.4.6l-3 3a1.5 1.5 0 0 1-2.1 0l-3-3a2 2 0 0 0-1.4-.6H5.2L2.9 9.9a3 3 0 0 0 0 4.2l2.3 2.3h1.4c.5 0 1-.2 1.4-.6l3-3c.6-.6 1.5-.6 2.1 0l3 3c.4.4.9.6 1.4.6h1.2l2.3-2.3a3 3 0 0 0 .1-4.2Z"/></svg>';
+  const ICONE_DINHEIRO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.6"/><path d="M6 12h.01M18 12h.01"/></svg>';
+  const ICONE_CARTAO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20M6 15h4"/></svg>';
+  const ICONE_LOJA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+  const ICONE_CAMERA = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1Z"/><circle cx="12" cy="13.5" r="3.5"/></svg>';
+  const ICONE_RELOGIO ='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>';
+  /** Preço no Pix e no dinheiro (com o desconto da loja), em centavos. */
+  const precoPix = (c) => Math.round(c * (100 - (D.descontoPix || 0)) / 100);
+  /** Selos com as formas de pagamento aceitas. */
+  const pagamentosHtml = () => `<div class="pagamentos">
+    <span class="pg-pix">${ICONE_PIX} Pix${D.descontoPix ? ` −${D.descontoPix}%` : ''}</span>
+    <span class="pg-din">${ICONE_DINHEIRO} Dinheiro${D.descontoPix ? ` −${D.descontoPix}%` : ''}</span>
+    <span class="pg-cartao">${ICONE_CARTAO} Cartão${D.parcelas ? ` até ${D.parcelas}x sem juros` : ''}</span></div>`;
+  /** Cartão "Formas de pagamento" com quanto fica em cada forma (valor em centavos). */
+  const pagamentosValorHtml = (v) => {
+    const off = D.descontoPix ? `<em>−${D.descontoPix}%</em>` : '';
+    const parc = D.parcelas > 1 && v >= D.parcelas * 1000 ? D.parcelas : 1;
+    return `<div class="pg-cartao-box"><h5>Formas de pagamento</h5>
+      <div class="pg-linha pix"><i>${ICONE_PIX}</i><span>Pix${off}<small>na loja, na hora de retirar</small></span><b>${brl(precoPix(v))}</b></div>
+      <div class="pg-linha din"><i>${ICONE_DINHEIRO}</i><span>Dinheiro${off}<small>à vista</small></span><b>${brl(precoPix(v))}</b></div>
+      <div class="pg-linha"><i>${ICONE_CARTAO}</i><span>Cartão<small>${parc > 1 ? 'crédito, sem juros' : 'débito ou crédito'}</small></span><b>${parc > 1 ? `${parc}x de ${brl(Math.ceil(v / parc))}` : brl(v)}</b></div></div>`;
+  };
 
   // ---------- Tema de época (Black Friday, Natal...): cores, frases e contagem regressiva até o fim
   const TEMAS = {
@@ -676,8 +782,15 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
   $('#subtitulo').textContent = T && !D.subtituloProprio ? T.sub : D.subtitulo;
   $('#hero-nums').innerHTML = [[D.pecas.length, D.pecas.length === 1 ? 'peça' : 'peças'], [D.categorias.length, D.categorias.length === 1 ? 'categoria' : 'categorias'],
     D.parcelas ? [`${D.parcelas}x`, 'sem juros'] : null].filter(Boolean).map(([n, t]) => `<div><b>${n}</b><span>${t}</span></div>`).join('');
-  const frases = [...(T ? T.frases : []), D.parcelas ? `Parcele em até ${D.parcelas}x sem juros` : null, 'Pix, cartão e dinheiro', 'Novidades toda semana', D.instagram ? `Siga ${D.instagram}` : null,
-    'Separamos a sua peça', 'Peça pelo WhatsApp'].filter(Boolean);
+  const frases = [...(T ? T.frases : []), D.parcelas ? `Parcele em até ${D.parcelas}x sem juros` : null,
+    D.descontoPix ? `${D.descontoPix}% off no Pix ou dinheiro` : 'Pix, cartão e dinheiro', 'Novidades toda semana', D.instagram ? `Siga ${D.instagram}` : null,
+    D.pedidos ? 'Reserve pelo site e retire na loja' : 'Separamos a sua peça', 'Peça pelo WhatsApp'].filter(Boolean);
+  $('#beneficios').innerHTML = [
+    ['pix', ICONE_PIX, D.descontoPix ? `${D.descontoPix}% off no Pix` : 'Pix', D.descontoPix ? 'e também no dinheiro' : 'na hora, sem taxa'],
+    ['', ICONE_DINHEIRO, 'Dinheiro', D.descontoPix ? `com ${D.descontoPix}% de desconto` : 'pagando na loja'],
+    ['', ICONE_CARTAO, D.parcelas ? `Até ${D.parcelas}x sem juros` : 'Cartão', D.parcelas ? 'no cartão de crédito' : 'débito e crédito'],
+    D.pedidos ? ['', ICONE_LOJA, 'Reserve e retire', `separamos por ${D.prazoReserva} dias`] : ['', ICONE_RELOGIO, 'Peça pelo WhatsApp', 'a gente separa pra você'],
+  ].map(([c, ic, b, s]) => `<div class="beneficio ${c}"><i>${ic}</i><div><b>${esc(b)}</b><small>${esc(s)}</small></div></div>`).join('');
   $('#faixa').innerHTML = [...frases, ...frases, ...frases, ...frases].map((f) => `<span>${esc(f)}</span>`).join('');
   $('#rod-endereco').textContent = [D.endereco, D.cidade].filter(Boolean).join(' · ');
   $('#rod-contato').innerHTML = [D.telefone && `<a href="${zap('Oi! Vim pelo catálogo.')}" target="_blank" rel="noopener">WhatsApp ${esc(D.telefone)}</a>`,
@@ -912,6 +1025,7 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
     p.video && `<span class="selo video">${ICONE_PLAY.replace('<svg', '<svg width="11" height="11"')} Vídeo</span>`, p.novo && '<span class="selo novo">Novidade</span>', p.de && `<span class="selo desc">−${Math.round((1 - p.preco / p.de) * 100)}%</span>`,
     p.top && '<span class="selo top">Mais vendida</span>', p.ultima && '<span class="selo ultima">Última peça</span>'].filter(Boolean).join('');
   const precoHtml = (p) => (D.mostrarPreco ? `<div class="preco">${p.de ? `<s>${brl(p.de)}</s>` : ''}<b>${p.varia ? 'a partir de ' : ''}${brl(p.preco)}</b>
+    ${D.descontoPix ? `<span class="pix">${ICONE_PIX}${brl(precoPix(p.preco))} <em>no Pix<span class="pix-din"> ou dinheiro</span></em></span>` : ''}
     ${D.parcelas && p.preco >= D.parcelas * 1000 ? `<small>ou ${D.parcelas}x de ${brl(Math.ceil(p.preco / D.parcelas))} sem juros</small>` : ''}</div>` : '');
 
   let observador = null;
@@ -1178,14 +1292,18 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
         <h2>${esc(p.nome)}</h2>
         <div class="selos" style="position:static;flex-direction:row;transform:none">${selos(p)}</div>
         ${precoHtml(p)}
-        ${p.tamanhos.length ? `<h4 class="h4-tam">Tamanho${tabMedidas ? '<button class="link-medidas" id="prov-medidas" type="button">📏 Qual o meu tamanho?</button>' : ''}</h4>
+        ${D.mostrarPreco && D.descontoPix ? `<span class="preco-pix-g">${ICONE_PIX}${brl(precoPix(p.preco))} <em>no Pix ou dinheiro</em></span>` : ''}
+        ${p.tamanhos.length ? `<h4 class="h4-tam">Tamanho<b id="tam-esc">${tam ? `· ${esc(tam)}` : ''}</b>${tabMedidas ? '<button class="link-medidas" id="prov-medidas" type="button">📏 Qual o meu tamanho?</button>' : ''}</h4>
           ${tabMedidas ? `<div class="medidas" id="medidas" hidden>${medidasHtml(tabMedidas, p)}</div>` : ''}<div class="escolha" id="esc-tam">${p.tamanhos.map((t) => `<button data-t="${esc(t)}" class="${t === tam ? 'sel' : ''}">${esc(t)}</button>`).join('')}</div>` : ''}
         ${p.cores.length ? `<h4>Cor</h4><div class="escolha" id="esc-cor">${p.cores.map((c) => `<button data-c="${esc(c)}" class="${c === cor ? 'sel' : ''}">${esc(c)}</button>`).join('')}</div>` : ''}
+        ${D.mostrarPreco ? pagamentosValorHtml(p.preco) : ''}
+        ${D.pedidos ? `<span class="prov-retira">${ICONE_RELOGIO} Separamos por ${D.prazoReserva} dias no seu nome · você paga na loja</span>` : ''}
         <span class="aviso-escolha" id="aviso-escolha" hidden></span>
         <div class="prov-acoes">
           ${coracao(p, 'bt-fav bt-fav-g')}
-          <button class="bt-linha" id="prov-sacola">${ICONE_MAIS} Pôr na sacola</button>
-          ${D.whatsapp || D.pedidos ? '<button class="bt-ouro" id="prov-quero">Quero essa!</button>' : ''}
+          <button class="bt-sacola-g" id="prov-sacola" aria-label="Pôr na sacola" title="Pôr na sacola">${ICONE_LOJA}<b>+</b></button>
+          ${D.pedidos ? `<button class="bt-ouro bt-reservar" id="prov-quero">${ICONE_LOJA} Finalizar reserva</button>`
+            : D.whatsapp ? '<button class="bt-ouro bt-reservar" id="prov-quero">Quero essa! (WhatsApp)</button>' : ''}
         </div>
       </div>
       <button class="compartilhar" id="prov-link" aria-label="Compartilhar esta peça">${ICONE_LINK}<span>Compartilhar</span></button>
@@ -1269,6 +1387,11 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
       }
     });
     fotosEl.addEventListener('pointercancel', () => { toque = null; });
+    const marcarTam = () => {
+      const el = provador.querySelector('#tam-esc');
+      if (el) el.textContent = tam ? `· ${tam}` : '';
+      if (tam) provador.querySelector('#aviso-escolha').hidden = true;
+    };
     const ok = () => {
       const falta = [p.tamanhos.length && !tam && 'o tamanho', p.cores.length && !cor && 'a cor'].filter(Boolean);
       const av = provador.querySelector('#aviso-escolha');
@@ -1292,14 +1415,19 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
       if (e.target.closest('#prov-link')) return compartilhar(p);
       if (e.target.closest('#prov-lupa')) return abrirLupa(lista, foto, (i) => trocarFoto(i));
       const t = e.target.closest('[data-t]');
-      if (t) { tam = t.dataset.t; provador.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('sel', b === t)); return; }
+      if (t) { tam = t.dataset.t; provador.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('sel', b === t)); marcarTam(); return; }
       const c = e.target.closest('#esc-cor [data-c]');
       if (c) { cor = c.dataset.c; provador.querySelectorAll('#esc-cor [data-c]').forEach((b) => b.classList.toggle('sel', b === c)); return; }
       if (e.target.closest('#prov-fechar')) return fecharPeca();
       if (e.target.closest('#prov-sacola')) { if (ok()) { porNaSacola(p, tam, cor); fecharPeca(); } return; }
       if (e.target.closest('#prov-quero')) {
         if (!ok()) return;
-        if (D.pedidos) { porNaSacola(p, tam, cor); fecharPeca(); return abrirGaveta('sacola'); }
+        if (D.pedidos) {
+          porNaSacola(p, tam, cor);
+          fecharPeca();
+          abrirGaveta('dados');
+          return setTimeout(() => { const i = $('#form-pedido [name=nome]'); if (i && !i.value && !toqueTela) i.focus(); }, 350);
+        }
         window.open(zap(`Oi! Vi no catálogo e quero:\n• nº ${p.num} ${p.nome}${tam ? ` — Tam ${tam}` : ''}${cor ? ` · ${cor}` : ''}${D.mostrarPreco ? ` — ${brl(p.preco)}` : ''}`), '_blank');
       }
     };
@@ -1318,6 +1446,7 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
         if (tem) {
           tam = sug;
           provador.querySelectorAll('[data-t]').forEach((b) => b.classList.toggle('sel', b.dataset.t === sug));
+          marcarTam();
         }
       });
     }
@@ -1562,6 +1691,43 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
   let etapa = 'sacola'; // sacola → dados → feito
   let ultimoPedido = null;
   const ICONE_OK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12l5 5L20 7"/></svg>';
+  let fotoCliente = null; // foto da cliente (data URL pequena), só nesta visita
+  const cpfValido = (d) => {
+    if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+    for (const n of [9, 10]) {
+      let soma = 0;
+      for (let i = 0; i < n; i++) soma += Number(d[i]) * (n + 1 - i);
+      if (((soma * 10) % 11) % 10 !== Number(d[n])) return false;
+    }
+    return true;
+  };
+  const mascaraCpf = (v) => v.replace(/\D/g, '').slice(0, 11).replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d)/, '$1.$2').replace(/(\d{3})(\d{1,2})$/, '$1-$2');
+  /** Diminui a foto para um quadrado de rosto (pequeno, para caber no pedido). */
+  function reduzirFoto(arquivo) {
+    return new Promise((ok, falha) => {
+      const url = URL.createObjectURL(arquivo);
+      const img = new Image();
+      img.onload = () => {
+        URL.revokeObjectURL(url);
+        const lado = Math.min(img.naturalWidth, img.naturalHeight);
+        const tela = document.createElement('canvas');
+        let tam = 200;
+        let q = 0.72;
+        let dados = '';
+        for (let tentativa = 0; tentativa < 8; tentativa++) {
+          tela.width = tela.height = tam;
+          const ctx = tela.getContext('2d');
+          ctx.drawImage(img, (img.naturalWidth - lado) / 2, (img.naturalHeight - lado) / 3, lado, lado, 0, 0, tam, tam);
+          dados = tela.toDataURL('image/jpeg', q);
+          if (dados.length <= 12000) return ok(dados);
+          if (q > 0.5) q -= 0.1; else tam = Math.round(tam * 0.85);
+        }
+        ok(dados.length <= 14000 ? dados : null);
+      };
+      img.onerror = () => { URL.revokeObjectURL(url); falha(new Error('foto')); };
+      img.src = url;
+    });
+  }
   const lembrar = (() => { try { return JSON.parse(localStorage.getItem(`${CHAVE}-cliente`) || '{}'); } catch { return {}; } })();
   function desenharSacola() {
     const n = sacola.length;
@@ -1570,9 +1736,10 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
     const lista = $('#gaveta-lista');
     const pe = $('#gaveta-pe');
     if (etapa === 'feito' && ultimoPedido) {
-      lista.innerHTML = `<div class="feito"><span class="ok">${ICONE_OK}</span><h4>Pedido recebido!</h4>
+      lista.innerHTML = `<div class="feito"><span class="ok">${ICONE_OK}</span><h4>Reserva feita!</h4>
         <span class="cod">${esc(ultimoPedido.codigo)}</span>
-        <p>Já separamos suas peças por <b>${D.prazoReserva} dias</b>.<br>A loja vai te chamar no WhatsApp para combinar o pagamento e a retirada ou entrega.</p></div>`;
+        <p>Suas peças estão separadas na loja por <b>${D.prazoReserva} dias</b>, no seu nome.<br>A loja vai te chamar no WhatsApp para combinar o pagamento e a retirada ou entrega.</p>
+        ${D.mostrarPreco ? pagamentosHtml() : ''}</div>`;
       pe.innerHTML = D.whatsapp ? `<a class="bt-zap" target="_blank" rel="noopener" href="${zap(`Oi! Fiz o pedido nº ${ultimoPedido.codigo} pelo site 💕`)}">Falar com a loja no WhatsApp</a>` : '';
       return;
     }
@@ -1583,10 +1750,18 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
         <p style="margin:0;color:var(--suave)">${n} peça${n === 1 ? '' : 's'}${D.mostrarPreco ? ` · <b style="color:var(--rosa-escuro)">${brl(total)}</b>` : ''}. Seus dados para a loja falar com você:</p>
         <label>Seu nome<input name="nome" autocomplete="name" maxlength="80" value="${esc(lembrar.nome || '')}" required></label>
         <label>WhatsApp (com DDD)<input name="telefone" type="tel" inputmode="tel" autocomplete="tel" maxlength="20" placeholder="(63) 99999-9999" value="${esc(lembrar.telefone || '')}" required></label>
+        <label>CPF<input name="cpf" inputmode="numeric" autocomplete="off" maxlength="14" placeholder="000.000.000-00" required></label>
+        <div class="foto-cliente">
+          <label class="foto-cliente-bola" for="foto-cliente" aria-label="Escolher sua foto">${fotoCliente ? `<img src="${fotoCliente}" alt="">` : ICONE_CAMERA}</label>
+          <div><b>Sua foto <small>(opcional)</small></b><span>Ajuda a loja a te reconhecer na retirada.</span>
+            <label class="foto-cliente-bt" for="foto-cliente">${fotoCliente ? 'Trocar foto' : 'Tirar ou escolher foto'}</label>${fotoCliente ? ' <button type="button" class="foto-cliente-tirar" id="foto-tirar">Remover</button>' : ''}</div>
+          <input type="file" id="foto-cliente" accept="image/*" capture="user" hidden>
+        </div>
         <label>Observação (opcional)<textarea name="observacao" rows="3" maxlength="300" placeholder="Ex.: vou buscar no sábado / quero entrega no centro"></textarea></label>
+        <label class="consente"><input type="checkbox" name="consente"> <span>Autorizo a ${esc(D.loja)} a guardar meus dados no cadastro de clientes para esta reserva.</span></label>
         <span class="erro" id="erro-pedido" hidden></span>
       </form>`;
-      pe.innerHTML = '<button class="bt-pedido" id="confirmar-pedido">Confirmar pedido</button><button class="bt-voltar" id="voltar-sacola">← Voltar para a sacola</button>';
+      pe.innerHTML = '<button class="bt-pedido" id="confirmar-pedido">Confirmar reserva</button><button class="bt-voltar" id="voltar-sacola">← Voltar para a sacola</button>';
       return;
     }
     etapa = 'sacola';
@@ -1595,8 +1770,9 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
       <div><b>${esc(p.nome)}</b><small>nº ${p.num}${tam ? ` · Tam ${esc(tam)}` : ''}${cor ? ` · ${esc(cor)}` : ''}${D.mostrarPreco ? ` · ${brl(p.preco)}` : ''}</small></div>
       <button data-rm="${i}" aria-label="Tirar">${ICONE_X}</button></div>`).join('')
       : '<div class="gaveta-vazia">Sua sacola está vazia.<br>Toque no <b>+</b> das peças que gostar.</div>';
-    pe.innerHTML = itens.length ? `${D.mostrarPreco ? `<div class="gaveta-total"><span>${n} peça${n === 1 ? '' : 's'}</span><b>${brl(total)}</b></div>` : ''}
-      ${D.pedidos ? '<button class="bt-pedido" id="finalizar">Finalizar pedido</button>' : ''}
+    pe.innerHTML = itens.length ? `${D.mostrarPreco ? `<div class="gaveta-total"><span>${n} peça${n === 1 ? '' : 's'}</span><b>${brl(total)}</b></div>
+      ${pagamentosValorHtml(total)}` : ''}
+      ${D.pedidos ? `<button class="bt-pedido" id="finalizar">${ICONE_LOJA.replace('<svg', '<svg width="20" height="20"')} Finalizar reserva</button>` : ''}
       ${D.whatsapp ? `<button class="bt-zap" id="enviar-pedido" ${D.pedidos ? 'style="background:#fff;color:#1a7f45;border:1.5px solid #25d366;box-shadow:none"' : ''}>${D.pedidos ? 'Ou mandar a lista no WhatsApp' : 'Enviar pedido no WhatsApp'}</button>` : ''}` : '';
   }
 
@@ -1624,7 +1800,9 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
     const nome = f.nome.value.trim();
     const tel = f.telefone.value.trim();
     const dig = tel.replace(/\D/g, '');
-    const falta = !nome ? 'Escreva seu nome.' : dig.length < 10 || dig.length > 13 ? 'Escreva seu WhatsApp com DDD.' : '';
+    const cpf = f.cpf.value.replace(/\D/g, '');
+    const falta = !nome ? 'Escreva seu nome.' : dig.length < 10 || dig.length > 13 ? 'Escreva seu WhatsApp com DDD.'
+      : !cpfValido(cpf) ? 'Confira o seu CPF (11 números).' : !f.consente.checked ? 'Marque a autorização para a loja guardar seus dados.' : '';
     err.hidden = !falta;
     err.textContent = falta;
     if (falta) return;
@@ -1636,11 +1814,13 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
       const v = p.variantes.find((y) => y.t === (x.tam || '') && y.c === (x.cor || '')) || p.variantes.find((y) => y.t === (x.tam || '')) || p.variantes[0] || { id: p.id };
       return { id: v.id, nome: p.nome, tam: x.tam || '', cor: x.cor || '', preco: p.preco };
     });
-    const pedido = { codigo: novoCodigo(), nome, telefone: tel, observacao: f.observacao.value.trim(), itens, total: itens.reduce((a, x) => a + x.preco, 0), enviado: new Date().toISOString() };
+    const pedido = { codigo: novoCodigo(), nome, telefone: tel, cpf, observacao: f.observacao.value.trim(), itens, total: itens.reduce((a, x) => a + x.preco, 0), enviado: new Date().toISOString() };
+    // A caixa de pedidos aceita até 20 mil letras por pedido: a foto vai junto só se couber.
+    if (fotoCliente && JSON.stringify({ ...pedido, foto: fotoCliente }).length < 19500) pedido.foto = fotoCliente;
     const ok = await enviarPedido(pedido);
     if (!ok) {
       b.disabled = false;
-      b.textContent = 'Confirmar pedido';
+      b.textContent = 'Confirmar reserva';
       err.hidden = false;
       err.textContent = 'Não consegui enviar agora (sem internet?). Tente de novo ou mande a lista no WhatsApp.';
       return;
@@ -1663,11 +1843,38 @@ body[data-tema=verao] .faixa { background: var(--rosa); color: #fff; }
   $('#bt-sacola').onclick = () => abrirGaveta(etapa === 'feito' ? 'feito' : 'sacola');
   $('#fechar-gaveta').onclick = fecharGaveta;
   gaveta.addEventListener('submit', (e) => { e.preventDefault(); confirmarPedido(); });
+  gaveta.addEventListener('input', (e) => {
+    if (e.target.name === 'cpf') e.target.value = mascaraCpf(e.target.value);
+  });
+  gaveta.addEventListener('change', async (e) => {
+    if (e.target.id !== 'foto-cliente' || !e.target.files[0]) return;
+    const f = $('#form-pedido');
+    const guardar = f ? Object.fromEntries(['nome', 'telefone', 'cpf', 'observacao'].map((k) => [k, f[k].value])) : null;
+    const consente = f && f.consente.checked;
+    try {
+      fotoCliente = await reduzirFoto(e.target.files[0]);
+      if (!fotoCliente) toast('Não consegui usar essa foto. Tente outra 📷');
+    } catch { toast('Não consegui abrir essa foto. Tente outra 📷'); }
+    desenharSacola();
+    const g = $('#form-pedido');
+    if (g && guardar) { for (const [k, v] of Object.entries(guardar)) g[k].value = v; g.consente.checked = consente; }
+  });
   gaveta.addEventListener('click', (e) => {
     const rm = e.target.closest('[data-rm]');
     if (rm) { sacola.splice(Number(rm.dataset.rm), 1); gravar(); return desenharSacola(); }
     if (e.target.closest('#finalizar')) { etapa = 'dados'; desenharSacola(); setTimeout(() => { const i = $('#form-pedido [name=nome]'); if (i && !i.value) i.focus(); }, 300); return; }
     if (e.target.closest('#voltar-sacola')) { etapa = 'sacola'; return desenharSacola(); }
+    if (e.target.closest('#foto-tirar')) {
+      const f = $('#form-pedido');
+      const guardar = Object.fromEntries(['nome', 'telefone', 'cpf', 'observacao'].map((k) => [k, f[k].value]));
+      const consente = f.consente.checked;
+      fotoCliente = null;
+      desenharSacola();
+      const g = $('#form-pedido');
+      for (const [k, v] of Object.entries(guardar)) g[k].value = v;
+      g.consente.checked = consente;
+      return;
+    }
     if (e.target.closest('#confirmar-pedido')) { confirmarPedido(); return; }
     if (e.target.closest('#enviar-pedido')) {
       const linhas = sacola.map((x) => {

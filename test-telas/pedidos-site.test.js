@@ -79,7 +79,9 @@ test('loja online: a cliente finaliza a sacola no site e o pedido cai em "Pedido
     await site.click('#finalizar');
     await site.fill('#form-pedido [name=nome]', 'Carla Mendes');
     await site.fill('#form-pedido [name=telefone]', '(63) 98123-4567');
+    await site.fill('#form-pedido [name=cpf]', '52998224725');
     await site.fill('#form-pedido [name=observacao]', 'Vou buscar no sábado de manhã');
+    await site.check('#form-pedido [name=consente]');
     await shot(site, 'loja-2-dados');
     await site.click('#confirmar-pedido');
     await site.waitForSelector('.feito');
