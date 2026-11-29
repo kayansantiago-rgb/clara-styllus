@@ -464,6 +464,7 @@ Telas.produtos = (() => {
             <section class="cad-passo">
               ${passo(1, '<span id="cad-t1">Qual é a peça?</span>', 'Nome e categoria')}
               <input name="nome" class="cad-nome" required value="${esc(p.nome)}" autofocus placeholder="Ex.: Vestido midi canelado">
+              <div class="cad-nome-aviso" id="cad-nome-aviso" hidden></div>
               <div class="cad-cats fp-cats" id="fp-cats">${categorias.map((c) => `<button type="button" class="cad-cat ${String(p.categoria || '').toLowerCase() === c.toLowerCase() ? 'sel' : ''}" data-cat="${esc(c)}">${esc(c)}</button>`).join('')}</div>
               <details class="cad-mais" ${p.marca || p.referencia ? 'open' : ''}><summary>Categoria, marca e referência</summary>
                 <div class="fp-grid3">
@@ -842,8 +843,48 @@ Telas.produtos = (() => {
     margem();
     if (tipoBox && opcoes.repetir && opcoes.repetir.unico) mudarTipo('unico');
 
+    // Nome repetido: cada roupa precisa de um nome só dela (senão a foto de uma aparece na ficha da outra).
+    // Avisa enquanto digita; ao salvar, o sistema também confere.
+    const avisoNome = corpo.querySelector('#cad-nome-aviso');
+    const modeloProprio = novo ? (opcoes.base ? opcoes.base.modelo : null) : p.modelo;
+    let nomeRepetido = null;
+    const conferirNome = async () => {
+      const nome = form.nome.value.trim();
+      if (!nome || (!novo && nome.toLowerCase() === String(p.nome || '').toLowerCase())) { nomeRepetido = null; avisoNome.hidden = true; form.nome.classList.remove('invalido'); return; }
+      try {
+        const r = await api(`/api/produtos/nome?nome=${encodeURIComponent(nome)}${modeloProprio ? `&modelo=${modeloProprio}` : ''}`);
+        if (form.nome.value.trim() !== nome) return; // já digitou outra coisa
+        nomeRepetido = r.livre ? null : r.produto;
+      } catch { nomeRepetido = null; }
+      avisoNome.hidden = !nomeRepetido;
+      form.nome.classList.toggle('invalido', !!nomeRepetido);
+      if (!nomeRepetido) return;
+      const x = nomeRepetido;
+      avisoNome.innerHTML = `${Icone('alerta')}<div><b>Já existe uma peça chamada "${esc(x.nome)}"${x.ativo ? '' : ' (inativa)'}.</b>
+        <span>Para outra roupa, use um nome diferente, por exemplo <b>${esc(x.nome)} Azul</b> ou <b>${esc(x.nome)} Estampado</b>.
+        Se for a mesma roupa em outro tamanho ou cor, adicione nela.</span>
+        <div class="cad-nome-bts"><button type="button" class="btn btn-claro btn-peq" data-nome-acao="ver">${Icone('olho')} Ver a peça</button>
+        <button type="button" class="btn btn-claro btn-peq" data-nome-acao="adicionar">${Icone('mais')} Adicionar tamanhos ou cores nela</button></div></div>`;
+    };
+    form.nome.addEventListener('input', U.debounce(conferirNome, 350));
+    if (form.nome.value.trim() && novo && !opcoes.base) conferirNome();
+    avisoNome.onclick = async (ev) => {
+      const b = ev.target.closest('[data-nome-acao]');
+      if (!b || !nomeRepetido) return;
+      try {
+        const existente = await api(`/api/produtos/${nomeRepetido.id}`);
+        if (b.dataset.nomeAcao === 'ver') ficha(existente);
+        else formulario(null, { base: existente });
+      } catch (e) { erro(e); }
+    };
+
     form.onsubmit = async (ev) => {
       ev.preventDefault();
+      await conferirNome();
+      if (nomeRepetido) {
+        form.nome.focus();
+        return aviso(`Já existe uma peça chamada "${nomeRepetido.nome}". Dê outro nome para esta.`, 'erro');
+      }
       const fazerOutro = !!(ev.submitter && ev.submitter.dataset.outro);
       const d = U.dadosForm(form);
       const base = {
@@ -1203,10 +1244,13 @@ Telas.produtos = (() => {
     corpo.querySelector('[data-fechar]').onclick = fecharModal;
     ok.onclick = async () => {
       try {
-        await api('/api/produtos/separar', { metodo: 'POST', corpo: { ids: marcados() } });
+        const r = await api('/api/produtos/separar', { metodo: 'POST', corpo: { ids: marcados() } });
         fecharModal();
-        aviso('Pronto: agora são duas roupas, cada uma no seu cartão.');
-        carregar();
+        await carregar();
+        // As duas roupas ainda têm o mesmo nome: já abre a separada para dar um nome só dela.
+        const separada = await api(`/api/produtos/${r.ids[0]}`);
+        aviso('Pronto, separada. Agora dê um nome diferente para esta roupa (ex.: com a cor ou a estampa).');
+        formulario(separada);
       } catch (e) { erro(e); }
     };
   }

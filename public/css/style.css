@@ -3927,3 +3927,12 @@ body.modo-pdv .menu:not(:hover) .menu-rodape { flex-direction: column; }
 .sep-item .sep-foto { width: 44px; height: 54px; border-radius: 10px; object-fit: cover; flex-shrink: 0; }
 .sep-item span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .sep-item small { color: #7a6d74; font-size: 12.5px; }
+
+/* Cadastro: nome já usado por outra peça */
+.cad-nome-aviso { display: flex; gap: 10px; align-items: flex-start; margin-top: 8px; padding: 12px 14px; border-radius: 14px; background: #fdecea; border: 1px solid #f5c2bd; color: #8a2a20; font-size: 13.5px; line-height: 1.4; }
+.cad-nome-aviso[hidden] { display: none; }
+.cad-nome-aviso > .i { width: 20px; height: 20px; flex-shrink: 0; margin-top: 1px; }
+.cad-nome-aviso span { display: block; margin-top: 2px; color: #6b3a35; }
+.cad-nome-bts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.cad-nome-bts .btn { margin: 0; }
+.cad-nome.invalido { border-color: #d9534f !important; box-shadow: 0 0 0 3px rgba(217,83,79,.15) !important; }

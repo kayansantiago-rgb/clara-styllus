@@ -189,7 +189,8 @@ test('cadastro em grade só cria o que tem peça; aviso limpa tamanhos/cores vaz
     const criados = sis.db.prepare(`SELECT tamanho, cor, estoque FROM produtos WHERE nome = 'Blusa Teste' ORDER BY tamanho`).all().map((x) => ({ ...x }));
     assert.deepEqual(criados, [{ tamanho: 'M', cor: 'Azul', estoque: 1 }, { tamanho: 'P', cor: 'Preto', estoque: 2 }]);
     // Dados antigos: combinação criada com 0 que nunca teve peça.
-    await sis.api('/api/produtos/grade', { metodo: 'POST', corpo: { nome: 'Blusa Teste', preco_venda: 7990, variantes: [{ tamanho: 'P', cor: 'Azul', quantidade: 0 }] } });
+    const { modelo } = sis.db.prepare(`SELECT modelo FROM produtos WHERE nome = 'Blusa Teste' LIMIT 1`).get();
+    await sis.api('/api/produtos/grade', { metodo: 'POST', corpo: { nome: 'Blusa Teste', preco_venda: 7990, modelo, variantes: [{ tamanho: 'P', cor: 'Azul', quantidade: 0 }] } });
     await sis.ir('produtos');
     await p.waitForSelector('.pr-vazias');
     assert.match(await p.textContent('.pr-vazias'), /1 tamanho\(s\)\/cor\(es\) aparecem como esgotados/);
